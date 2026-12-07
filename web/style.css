@@ -19,17 +19,25 @@ html, body {
 #app { position: relative; width: 100%; height: 100%; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 6rem; font-weight: 800; letter-spacing: 0.5rem; }
 
-/* Top bar */
+/* Top bar: logo and tabs */
 .top {
   position: fixed; top: 0; left: 0; right: 0; z-index: 5;
-  padding: 1.6rem var(--side);
-  background: linear-gradient(to bottom, rgba(10, 10, 15, 0.85), rgba(10, 10, 15, 0));
+  display: flex; align-items: center; gap: 3.2rem;
+  padding: 1.4rem var(--side) 2.4rem;
+  background: linear-gradient(to bottom, rgba(10, 10, 15, 0.9), rgba(10, 10, 15, 0));
 }
 .brand {
   font-size: 1.8rem; font-weight: 800; letter-spacing: 0.25rem;
   background: linear-gradient(135deg, #22d3ee, #4f7cff 55%, #9b5cff);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+#tabs { display: flex; gap: 0.6rem; }
+.tab {
+  padding: 0.45rem 1.4rem; border-radius: 3rem; font-size: 1.4rem; font-weight: 600; color: var(--muted);
+  border-bottom: 0.18rem solid transparent; transition: background 0.15s ease, color 0.15s ease;
+}
+.tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab.nav-focus { background: #fff; color: #000; border-bottom-color: transparent; }
 
 /* Banner: fixed behind the rows, shows the focused title */
 .hero { position: fixed; inset: 0; z-index: 0; }
@@ -143,3 +151,13 @@ html, body {
 }
 #player-toast.show { animation: toast 1.4s ease forwards; }
 @keyframes toast { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Search tab: the whole screen is the box and the results */
+.searching .hero-copy { display: none; }
+.searching .hero-shade { background: rgba(10, 10, 15, 0.93); }
+.searching .rows { top: 11vh; }
+.search-bar { display: flex; align-items: center; gap: 1rem; margin: 0 var(--side) 1rem; padding: 0.7rem 1.4rem; border-radius: 0.8rem; background: rgba(255, 255, 255, 0.1); }
+.search-bar:focus-within { background: rgba(255, 255, 255, 0.18); box-shadow: 0 0 0 0.2rem #fff; }
+.search-icon { font-size: 1.6rem; }
+.search-bar input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.8rem; }
+.hint { margin: 1rem var(--side); font-size: 1.3rem; color: var(--muted); }

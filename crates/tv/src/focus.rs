@@ -47,6 +47,13 @@ pub fn focus(poster: &Element) {
   }
 }
 
+/// Removes the focus mark (focus moves to the header).
+pub fn clear() {
+  if let Some(old) = current() {
+    let _ = old.class_list().remove_1(FOCUS);
+  }
+}
+
 /// Focuses the first poster if nothing has focus yet.
 pub fn ensure() {
   if current().is_none() {

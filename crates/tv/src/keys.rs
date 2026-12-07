@@ -1,7 +1,7 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
 use crate::{
-  detail, focus, player,
+  detail, focus, home, nav, player, search,
   sound::{self, Cue},
 };
 use wasm_bindgen::prelude::*;
@@ -61,8 +61,68 @@ pub fn install() {
       event.prevent_default();
       return;
     }
+    if search::input_active() {
+      // The keys type into the search box; only the ones that leave it are ours.
+      match code {
+        KEY_DOWN => {
+          search::blur();
+          if search::focus_results() {
+            sound::play(Cue::Move);
+          }
+        }
+        KEY_UP => {
+          nav::enter();
+          sound::play(Cue::Move);
+        }
+        KEY_ENTER => {
+          search::search_now();
+          search::blur();
+        }
+        KEY_BACK | KEY_ESCAPE => {
+          nav::enter();
+          sound::play(Cue::Back);
+        }
+        _ => return,
+      }
+      event.prevent_default();
+      return;
+    }
+    if nav::in_header() {
+      match code {
+        KEY_LEFT | KEY_RIGHT => {
+          if nav::step(direction(code).1) {
+            sound::play(Cue::Move);
+          }
+        }
+        KEY_DOWN => {
+          nav::leave_down();
+          sound::play(Cue::Move);
+        }
+        KEY_ENTER => {
+          sound::play(Cue::Select);
+          nav::activate();
+        }
+        KEY_UP => {}
+        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
+          sound::play(Cue::Back);
+          // Back from another tab returns to the home tab; from the home tab it leaves the app.
+          if nav::active() == nav::HOME_TAB {
+            exit();
+          } else {
+            home::select(nav::HOME_TAB);
+            nav::enter();
+          }
+        }
+        _ => return,
+      }
+      event.prevent_default();
+      return;
+    }
     match code {
-      KEY_BACK => exit(),
+      KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
+        sound::play(Cue::Back);
+        nav::enter();
+      }
       KEY_ENTER => {
         if let Some(poster) = focus::current() {
           sound::play(Cue::Select);
@@ -72,6 +132,14 @@ pub fn install() {
       KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN => {
         let (rows, columns) = direction(code);
         if focus::step(rows, columns) {
+          sound::play(Cue::Move);
+        } else if code == KEY_UP {
+          // Above the first row: the search box on the search tab, otherwise the header.
+          if nav::active() == nav::SEARCH_TAB {
+            search::focus_input();
+          } else {
+            nav::enter();
+          }
           sound::play(Cue::Move);
         }
       }

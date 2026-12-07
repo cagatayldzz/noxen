@@ -73,3 +73,14 @@ fn player_urls_follow_the_vidrift_docs() {
   assert!(movie.contains("exit=1"));
   assert!(player_url(Kind::Tv, 1399, "GoT").starts_with("https://embed.vidrift.net/embed/tv/1399/1/1?"));
 }
+
+#[test]
+fn sections_and_search_urls() {
+  use noxen_tmdb::{search_url, SECTIONS};
+  assert_eq!(SECTIONS.iter().map(|s| s.label).collect::<Vec<_>>(), ["Anasayfa", "Filmler", "Diziler", "Animeler"]);
+  assert_eq!(endpoint_url("/discover/tv?with_genres=16", "tr-TR"), "https://api.themoviedb.org/3/discover/tv?with_genres=16&language=tr-TR");
+  assert_eq!(search_url("şifre ve", "tr-TR"), "https://api.themoviedb.org/3/search/multi?query=%C5%9Fifre%20ve&language=tr-TR&include_adult=false");
+  let titles = parse_titles(r#"{"results":[{"id":1,"name":"P","media_type":"person"},{"id":2,"title":"M","media_type":"movie"}]}"#).unwrap();
+  assert_eq!(titles.iter().filter(|t| t.is_playable()).count(), 1);
+  assert_eq!(titles[0].kind("/discover/tv?x").as_str(), "tv");
+}

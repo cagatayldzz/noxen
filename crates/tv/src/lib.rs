@@ -8,7 +8,9 @@ mod hero;
 mod home;
 mod html;
 mod keys;
+mod nav;
 mod player;
+mod search;
 mod sound;
 
 use wasm_bindgen::prelude::*;
@@ -18,5 +20,6 @@ use wasm_bindgen::prelude::*;
 pub fn start() {
   keys::install();
   player::listen();
-  wasm_bindgen_futures::spawn_local(home::render());
+  search::install();
+  home::render();
 }

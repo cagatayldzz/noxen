@@ -30,3 +30,20 @@ pub fn show(poster: &web_sys::Element) {
   let _ = background.offset_width();
   let _ = background.class_list().add_1("in");
 }
+
+/// True while the banner has no title (nothing was shown yet).
+pub fn is_empty() -> bool {
+  document().and_then(|d| d.get_element_by_id("hero-title")).and_then(|e| e.text_content()).unwrap_or_default().is_empty()
+}
+
+/// Empties the banner, for a new tab.
+pub fn clear() {
+  for id in ["hero-title", "hero-meta", "hero-overview"] {
+    set_text(id, "");
+  }
+  if let Some(background) = document().and_then(|d| d.get_element_by_id("hero-bg")) {
+    let _ = background.remove_attribute("data-current");
+    let _ = background.remove_attribute("style");
+    let _ = background.class_list().remove_1("in");
+  }
+}

@@ -23,6 +23,6 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
   "Window", "DomTokenList", "DomStringMap", "CssStyleDeclaration", "Document", "Element", "HtmlElement", "KeyboardEvent",
-  "Response", "RequestInit", "Headers", "Node", "HtmlCollection", "HtmlIFrameElement", "AudioContext", "AudioContextState", "AudioDestinationNode", "AudioNode", "AudioParam", "BaseAudioContext",
+  "Response", "RequestInit", "Headers", "Node", "HtmlCollection", "HtmlInputElement", "Event", "EventTarget", "HtmlIFrameElement", "AudioContext", "AudioContextState", "AudioDestinationNode", "AudioNode", "AudioParam", "BaseAudioContext",
   "GainNode", "OscillatorNode", "OscillatorType", "MessageEvent", "ScrollIntoViewOptions", "ScrollBehavior", "ScrollLogicalPosition",
 ] }

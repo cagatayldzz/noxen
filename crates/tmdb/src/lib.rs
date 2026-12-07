@@ -35,9 +35,14 @@ impl Title {
     match self.media_type.as_deref() {
       Some("tv") => "Dizi",
       Some("movie") => "Film",
-      _ if list_path.starts_with("/tv") => "Dizi",
+      _ if list_path.contains("/tv") => "Dizi",
       _ => "Film",
     }
+  }
+
+  /// False for people in search results.
+  pub fn is_playable(&self) -> bool {
+    self.media_type.as_deref() != Some("person")
   }
 
   /// Movie or show, from TMDB's `media_type` or the endpoint the title came from.
@@ -84,17 +89,64 @@ impl Kind {
   }
 }
 
-/// Home screen rows, in display order.
-pub const HOME_ROWS: &[(&str, &str)] = &[
-  ("Bu hafta trend", "/trending/all/week"),
-  ("Popüler filmler", "/movie/popular"),
-  ("En çok oy alan filmler", "/movie/top_rated"),
-  ("Popüler diziler", "/tv/popular"),
+/// One page of the header menu: its name and its poster rows (label, endpoint path).
+pub struct Section {
+  pub label: &'static str,
+  pub rows: &'static [(&'static str, &'static str)],
+}
+
+/// The header tabs after "Ara", in order. Anime is Japanese animation (TMDB genre 16, original language `ja`).
+pub const SECTIONS: &[Section] = &[
+  Section {
+    label: "Anasayfa",
+    rows: &[
+      ("Bu hafta trend", "/trending/all/week"),
+      ("Popüler filmler", "/movie/popular"),
+      ("En çok oy alan filmler", "/movie/top_rated"),
+      ("Popüler diziler", "/tv/popular"),
+    ],
+  },
+  Section {
+    label: "Filmler",
+    rows: &[
+      ("Popüler", "/movie/popular"),
+      ("Vizyondakiler", "/movie/now_playing"),
+      ("En çok oy alanlar", "/movie/top_rated"),
+      ("Yakında", "/movie/upcoming"),
+    ],
+  },
+  Section {
+    label: "Diziler",
+    rows: &[
+      ("Popüler", "/tv/popular"),
+      ("Yayında olanlar", "/tv/on_the_air"),
+      ("En çok oy alanlar", "/tv/top_rated"),
+      ("Bugün yayınlananlar", "/tv/airing_today"),
+    ],
+  },
+  Section {
+    label: "Animeler",
+    rows: &[
+      ("Popüler animeler", "/discover/tv?with_genres=16&with_original_language=ja&sort_by=popularity.desc"),
+      ("En çok oy alan animeler", "/discover/tv?with_genres=16&with_original_language=ja&sort_by=vote_average.desc&vote_count.gte=300"),
+      ("Anime filmleri", "/discover/movie?with_genres=16&with_original_language=ja&sort_by=popularity.desc"),
+    ],
+  },
 ];
 
-/// Full request URL for an endpoint path from `HOME_ROWS`.
+/// Full request URL for an endpoint path from `SECTIONS` (the path may already have a query).
 pub fn endpoint_url(path: &str, language: &str) -> String {
-  format!("{API_BASE}{path}?language={language}")
+  let separator = if path.contains('?') { '&' } else { '?' };
+  format!("{API_BASE}{path}{separator}language={language}")
+}
+
+/// Request URL for the search box: movies and shows (and people, which `Title::is_playable` filters out).
+pub fn search_url(query: &str, language: &str) -> String {
+  format!("{API_BASE}/search/multi?query={}&language={language}&include_adult=false", percent_encode(query))
+}
+
+fn percent_encode(text: &str) -> String {
+  text.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
 /// Poster or backdrop URL; `size` is a TMDB size such as `w342` or `w1280`.
