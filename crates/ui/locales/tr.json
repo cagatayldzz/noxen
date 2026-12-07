@@ -43,10 +43,8 @@
   "daysAgo": "{} gün önce",
   "step_toolchain_title": "Rust WebAssembly araçları",
   "step_toolchain_detail": "Terminalde çalıştır: rustup target add wasm32-unknown-unknown, sonra cargo install wasm-bindgen-cli --version 0.2.129.",
-  "step_studio_title": "Tizen Studio'yu kur",
-  "step_studio_detail": "Tam IDE'ye gerek yok, yalnızca komut satırı araçları yeterli: \"CLI only\" kurulum dosyasını indir, Package Manager'ında \"TV Extensions\"ı ekle. ~/tizen-studio içine kurulur.",
-  "step_certificate_title": "Samsung sertifikası oluştur",
-  "step_certificate_detail": "Samsung TV'ler Geliştirici Modu'nda bile yalnızca imzalı uygulama çalıştırır. Bu, mağaza sertifikası değil, kendi TV'n için ücretsiz bir geliştirici sertifikasıdır: Certificate Manager > + > Samsung > TV, Samsung hesabınla giriş yap, TV'nin DUID'ini ekle (TV Ayarlar > Hakkında) ve profile \"noxen\" adını ver. Noxen her Yükle ve Çalıştır'da uygulamayı bununla imzalar.",
+  "step_certificate_title": "Samsung sertifikası al",
+  "step_certificate_detail": "Samsung TV'ler Geliştirici Modu'nda bile yalnızca imzalı uygulama çalıştırır. Bu, mağaza sertifikası değil, kendi TV'n için ücretsiz bir geliştirici sertifikasıdır. Apps2Samsung'u kur, Samsung hesabınla bir kez giriş yap ve TV'n için sertifika oluştur (TV'nin DUID'ini kendisi okur). Sonra oluşturduğu klasörü buraya yapıştır ve İçe aktar'a bas. Noxen her derlemeyi bununla imzalar.",
   "step_token_title": "TMDB token'ını ekle",
   "step_token_detail": "themoviedb.org > Settings > API > \"API Read Access Token\"ı kopyala ve projedeki .env.local dosyasına TMDB_TOKEN=... olarak yaz (ya da aşağıya yapıştırıp kaydet). Bu Mac'te kalır.",
   "step_developer_title": "TV'de Geliştirici Modu'nu aç",
@@ -54,5 +52,8 @@
   "step_connect_title": "TV'ye bağlan",
   "step_connect_detail": "Bağlan'a bas. TV aynı ağda olmalı.",
   "step_deploy_title": "Noxen'i yükle",
-  "step_deploy_detail": "Yükle ve Çalıştır'a bas: derler, imzalar, TV'ye yükler ve başlatır."
+  "step_deploy_detail": "Yükle ve Çalıştır'a bas: derler, imzalar, TV'ye yükler ve başlatır.",
+  "openApps2Samsung": "Apps2Samsung'u aç",
+  "importCertificate": "İçe aktar",
+  "certFolderPlaceholder": "Sertifika klasörü (author.p12, distributor.p12, password.txt)"
 }

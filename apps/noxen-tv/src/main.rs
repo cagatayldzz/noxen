@@ -18,23 +18,18 @@ enum Command {
   Doctor,
   /// Compile the WebAssembly app and assemble `dist/`.
   Build,
-  /// Package and sign `dist/` into a `.wgt` with a Tizen certificate profile.
-  Package {
-    #[arg(long, default_value = "noxen")]
-    profile: String,
-  },
-  /// Connect to the TV (Developer Mode must list this computer's IP).
+  /// Check the certificate files in a folder (author.p12, distributor.p12, password.txt) and keep a copy.
+  Certificate { folder: PathBuf },
+  /// Package and sign `dist/` into a `.wgt` with the imported certificate.
+  Package,
+  /// Connect to the TV and show its platform version and DUID (Developer Mode must list this computer's IP).
   Connect { ip: String },
   /// Install the packaged app on the TV.
   Install { ip: String },
   /// Launch the app on the TV.
   Run { ip: String },
   /// Build, package, install and launch in one step.
-  Deploy {
-    ip: String,
-    #[arg(long, default_value = "noxen")]
-    profile: String,
-  },
+  Deploy { ip: String },
 }
 
 impl From<Command> for Job {
@@ -42,11 +37,12 @@ impl From<Command> for Job {
     match command {
       Command::Doctor => Job::Doctor,
       Command::Build => Job::Build,
-      Command::Package { profile } => Job::Package { profile },
+      Command::Certificate { folder } => Job::Certificate { folder },
+      Command::Package => Job::Package,
       Command::Connect { ip } => Job::Connect { ip },
       Command::Install { ip } => Job::Install { ip },
       Command::Run { ip } => Job::Run { ip },
-      Command::Deploy { ip, profile } => Job::Deploy { ip, profile },
+      Command::Deploy { ip } => Job::Deploy { ip },
     }
   }
 }

@@ -1,6 +1,5 @@
 //! Environment checks that tell the user what is missing before a build or install fails.
 
-use crate::Studio;
 use std::process::Command;
 
 /// One line of the `doctor` report.
@@ -11,7 +10,6 @@ pub struct Check {
 }
 
 pub fn run() -> Vec<Check> {
-  let studio = Studio::locate();
   vec![
     Check {
       name: "wasm32 target",
@@ -24,14 +22,14 @@ pub fn run() -> Vec<Check> {
       hint: "cargo install wasm-bindgen-cli --version 0.2.129".into(),
     },
     Check {
-      name: "Tizen Studio",
-      ok: studio.is_ok(),
-      hint: "install Tizen Studio CLI (with TV Extensions) in ~/tizen-studio, or set TIZEN_STUDIO".into(),
+      name: "Samsung certificate",
+      ok: crate::settings::has_certificate(),
+      hint: "get one with Apps2Samsung, then import it (noxen certificate <folder>)".into(),
     },
     Check {
       name: "TMDB token",
-      ok: std::env::var_os("TMDB_TOKEN").is_some(),
-      hint: "export TMDB_TOKEN=<v4 read access token> before `noxen build`".into(),
+      ok: crate::settings::tmdb_token().is_some(),
+      hint: "put TMDB_TOKEN=<v4 read access token> in the project's .env.local file".into(),
     },
   ]
 }

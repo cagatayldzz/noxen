@@ -17,6 +17,8 @@ noxen-activity = { path = "crates/activity" }
 noxen-app = { path = "crates/app" }
 noxen-ui = { path = "crates/ui" }
 noxen-storage = { path = "crates/storage" }
+noxen-wgt = { path = "crates/wgt" }
+noxen-sdb = { path = "crates/sdb" }
 noxen-tmdb = { path = "crates/tmdb" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

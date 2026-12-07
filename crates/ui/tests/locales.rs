@@ -12,7 +12,7 @@ fn every_language_has_the_same_keys() {
 
 #[test]
 fn every_guide_step_has_a_title_and_detail() {
-  for step in noxen_tizen::guide::steps(&[], "noxen") {
+  for step in noxen_tizen::guide::steps(&[]) {
     for language in Language::ALL {
       for part in ["title", "detail"] {
         let key = format!("step_{}_{part}", step.id);

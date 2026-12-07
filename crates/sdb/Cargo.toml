@@ -1,0 +1,18 @@
+[package]
+name = "noxen-sdb"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Samsung Tizen TV sdb client over TCP (port 26101): capability, shell, file push, install and launch"
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+anyhow.workspace = true

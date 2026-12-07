@@ -5,7 +5,7 @@ use crate::{
   i18n::tr,
   theme::{colors, FONT_SIZE_SM},
   widgets::list_row,
-  workspace::{Workspace, PROFILE},
+  workspace::Workspace,
 };
 use gpui_kit::{
   component::{
@@ -48,11 +48,11 @@ impl Workspace {
       .border_color(colors(cx).border)
       .child(self.job_button("h-doctor", &tr(l, "doctor"), Job::Doctor, false, cx))
       .child(self.job_button("h-build", &tr(l, "build"), Job::Build, false, cx))
-      .child(self.job_button("h-package", &tr(l, "package"), Job::Package { profile: PROFILE.to_string() }, false, cx))
+      .child(self.job_button("h-package", &tr(l, "package"), Job::Package, false, cx))
       .child(self.tv_button("h-connect", &tr(l, "connect"), |ip| Job::Connect { ip }, false, cx))
       .child(self.tv_button("h-install", &tr(l, "install"), |ip| Job::Install { ip }, false, cx))
       .child(self.tv_button("h-run", &tr(l, "run"), |ip| Job::Run { ip }, false, cx))
-      .child(self.tv_button("h-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip, profile: PROFILE.to_string() }, true, cx))
+      .child(self.tv_button("h-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip }, true, cx))
   }
 
   fn list(&self, cx: &mut Context<Self>) -> impl IntoElement {

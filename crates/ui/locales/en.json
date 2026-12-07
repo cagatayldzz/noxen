@@ -43,10 +43,8 @@
   "daysAgo": "{} d ago",
   "step_toolchain_title": "Rust WebAssembly tools",
   "step_toolchain_detail": "Run in a terminal: rustup target add wasm32-unknown-unknown, then cargo install wasm-bindgen-cli --version 0.2.129.",
-  "step_studio_title": "Install Tizen Studio",
-  "step_studio_detail": "You only need the command line tools, not the full IDE: download the \"CLI only\" installer, then in its Package Manager add \"TV Extensions\". It installs into ~/tizen-studio.",
-  "step_certificate_title": "Create a Samsung certificate",
-  "step_certificate_detail": "Samsung TVs only run signed apps, even in Developer Mode. This is a free developer certificate for your own TV, not a store certificate: Certificate Manager > + > Samsung > TV, sign in with a Samsung account, add the TV's DUID (TV Settings > About), and name the profile \"noxen\". Noxen signs the app with it on every Deploy.",
+  "step_certificate_title": "Get a Samsung certificate",
+  "step_certificate_detail": "Samsung TVs only run signed apps, even in Developer Mode. This is a free developer certificate for your own TV, not a store certificate. Install Apps2Samsung, sign in with your Samsung account once and create the certificate for your TV (it reads the TV's DUID itself). Then paste the folder it made here and press Import. Noxen signs every build with it.",
   "step_token_title": "Add your TMDB token",
   "step_token_detail": "themoviedb.org > Settings > API > copy the \"API Read Access Token\" and put it in the project's .env.local file as TMDB_TOKEN=... (or paste it below and save). It stays on this Mac.",
   "step_developer_title": "Turn on Developer Mode on the TV",
@@ -54,5 +52,8 @@
   "step_connect_title": "Connect to the TV",
   "step_connect_detail": "Press Connect. The TV must be on the same network.",
   "step_deploy_title": "Deploy Noxen",
-  "step_deploy_detail": "Press Deploy: it builds, signs, installs and launches the app on the TV."
+  "step_deploy_detail": "Press Deploy: it builds, signs, installs and launches the app on the TV.",
+  "openApps2Samsung": "Open Apps2Samsung",
+  "importCertificate": "Import",
+  "certFolderPlaceholder": "Certificate folder (author.p12, distributor.p12, password.txt)"
 }

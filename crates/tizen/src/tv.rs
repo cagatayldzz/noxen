@@ -1,58 +1,65 @@
-//! TV workflow: connect over the network, package and sign the app, install it and launch it.
+//! TV workflow: look at the TV, package and sign the app, install it and launch it, over sdb.
 
-use crate::Studio;
+use crate::settings;
 use anyhow::{bail, Context, Result};
+use noxen_sdb::{install_failed, install_failure_reason, Device};
 use std::path::Path;
 
-/// Application id from `web/config.xml` (`tizen:application id`).
-pub const APP_ID: &str = "Noxen0001.Noxen";
+/// Where sdbd of older TVs accepts packages when the TV does not report a tool path.
+const FALLBACK_TOOL_PATH: &str = "/home/owner/share/tmp/sdk_tools";
+const WGT_NAME: &str = "Noxen.wgt";
 
-/// Connects `sdb` to the TV's developer-mode address and returns the device name.
-pub fn connect(studio: &Studio, ip: &str) -> Result<String> {
-  studio.sdb(&["connect", ip])?;
-  device_name(studio, ip)
+/// The application id from `config.xml` (`tizen:application id="..."`).
+pub fn app_id(config: &str) -> Option<String> {
+  let rest = &config[config.find("<tizen:application")?..];
+  let tag = &rest[..rest.find('>')?];
+  let value = &tag[tag.find(" id=\"")? + 5..];
+  Some(value[..value.find('"')?].to_string())
 }
 
-/// Looks up the `sdb devices` entry for `ip`.
-pub fn device_name(studio: &Studio, ip: &str) -> Result<String> {
-  let devices = studio.sdb(&["devices"])?;
-  find_device(&devices, ip).with_context(|| format!("TV {ip} is not connected; enable Developer Mode and add this computer's IP"))
+fn read_app_id(root: &Path) -> Result<String> {
+  let config = std::fs::read_to_string(root.join("dist/config.xml")).context("dist/config.xml is missing; run the build first")?;
+  app_id(&config).context("config.xml has no tizen:application id")
 }
 
-/// Parses `sdb devices` output (`<ip>:26101  device  <name>`) for the entry matching `ip`.
-pub fn find_device(devices: &str, ip: &str) -> Option<String> {
-  devices.lines().skip(1).find_map(|line| {
-    let mut columns = line.split_whitespace();
-    let serial = columns.next()?;
-    let state = columns.next()?;
-    (serial.starts_with(ip) && state == "device").then(|| columns.next().unwrap_or(serial).to_string())
-  })
+/// Connects to the TV and describes it: platform version and the DUID the certificate must cover.
+pub fn connect(ip: &str) -> Result<String> {
+  let mut device = Device::connect(ip)?;
+  let capability = device.capability()?;
+  let duid = device.shell("0 getduid").unwrap_or_default();
+  Ok(format!("connected: {}\nplatform_version: {}\nDUID: {}\n", device.banner, capability.get("platform_version").unwrap_or("unknown"), duid.trim()))
 }
 
-/// Packages `dist/` into `dist-wgt/Noxen.wgt`, signed with the certificate profile `profile`.
-pub fn package(studio: &Studio, root: &Path, profile: &str) -> Result<String> {
-  let dist = root.join("dist");
-  if !dist.join("config.xml").is_file() {
-    bail!("dist/ is missing; run `noxen build` first");
-  }
-  let out = root.join("dist-wgt");
-  std::fs::create_dir_all(&out)?;
-  let output = studio.tizen(&["package", "-t", "wgt", "-s", profile, "-o", &out.to_string_lossy(), "--", &dist.to_string_lossy()])?;
-  Ok(output)
+/// Packages and signs `dist/` into `dist-wgt/Noxen.wgt` with the imported certificate.
+pub fn package(root: &Path) -> Result<String> {
+  let profile = noxen_wgt::load_profile(&settings::certificate_dir())
+    .context("no usable certificate: get one with Apps2Samsung and import it (Guide, step 2)")?;
+  let output = root.join("dist-wgt").join(WGT_NAME);
+  noxen_wgt::package(&root.join("dist"), &output, &profile)?;
+  Ok(format!("signed package: {} ({} bytes)\n", output.display(), std::fs::metadata(&output)?.len()))
 }
 
 /// Installs the packaged app on the TV at `ip`.
-pub fn install(studio: &Studio, root: &Path, ip: &str) -> Result<String> {
-  let device = device_name(studio, ip)?;
-  let wgt = root.join("dist-wgt/Noxen.wgt");
-  if !wgt.is_file() {
-    bail!("{} is missing; run `noxen package` first", wgt.display());
+pub fn install(root: &Path, ip: &str) -> Result<String> {
+  let wgt = root.join("dist-wgt").join(WGT_NAME);
+  let data = std::fs::read(&wgt).with_context(|| format!("{} is missing; run package first", wgt.display()))?;
+  let app = read_app_id(root)?;
+  let mut device = Device::connect(ip)?;
+  let capability = device.capability()?;
+  let directory = capability.get("sdk_toolpath").filter(|path| !path.is_empty()).unwrap_or(FALLBACK_TOOL_PATH).trim_end_matches('/').to_string();
+  let remote = format!("{directory}/install-package.wgt");
+  device.push(&data, &remote).with_context(|| format!("cannot copy the package to {remote}"))?;
+  let output = device.shell(&format!("0 vd_appinstall {app} {remote}"))?;
+  if install_failed(&output) {
+    bail!("the TV could not install the app: {}\n{output}", install_failure_reason(&output));
   }
-  studio.tizen(&["install", "-n", "Noxen.wgt", "-s", &device, "--", &wgt.parent().unwrap().to_string_lossy()])
+  Ok(format!("pushed {remote}\n{output}"))
 }
 
 /// Launches the app on the TV.
-pub fn run(studio: &Studio, ip: &str) -> Result<String> {
-  let device = device_name(studio, ip)?;
-  studio.tizen(&["run", "-p", APP_ID, "-s", &device])
+pub fn run(root: &Path, ip: &str) -> Result<String> {
+  let app = read_app_id(root)?;
+  let mut device = Device::connect(ip)?;
+  let output = device.shell(&format!("0 was_execute {app}"))?;
+  Ok(format!("launched {app}\n{output}"))
 }

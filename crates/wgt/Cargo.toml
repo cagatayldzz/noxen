@@ -1,0 +1,26 @@
+[package]
+name = "noxen-wgt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Builds and signs the Tizen .wgt package (W3C widget XML signatures), without Tizen Studio"
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+anyhow.workspace = true
+base64 = "0.22"
+p12-keystore = "0.2"
+rsa = { version = "0.9", features = ["sha2"] }
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile.workspace = true

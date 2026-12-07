@@ -44,9 +44,31 @@ pub fn save_tmdb_token(token: &str) -> std::io::Result<()> {
   Ok(())
 }
 
-/// Whether the Tizen certificate profile `name` exists (Tizen Studio keeps them in `profiles.xml`).
-pub fn has_certificate_profile(name: &str) -> bool {
-  let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-  let path = home.join("tizen-studio-data/profile/profiles.xml");
-  std::fs::read_to_string(path).is_ok_and(|xml| xml.contains(&format!("name=\"{name}\"")))
+/// Where the imported certificate lives: `author.p12`, `distributor.p12` and `password.txt`.
+pub fn certificate_dir() -> PathBuf {
+  noxen_storage::data_dir().join("certificate")
+}
+
+const CERTIFICATE_FILES: [&str; 3] = ["author.p12", "distributor.p12", "password.txt"];
+
+/// Whether a certificate was imported and opens with its password.
+pub fn has_certificate() -> bool {
+  noxen_wgt::load_profile(&certificate_dir()).is_ok()
+}
+
+/// Checks the certificate files in `source` (a folder made by Apps2Samsung or Tizen Studio) and copies them to
+/// the Noxen data directory. Nothing is copied when they do not open.
+pub fn import_certificate(source: &std::path::Path) -> anyhow::Result<()> {
+  noxen_wgt::load_profile(source)?;
+  let target = certificate_dir();
+  std::fs::create_dir_all(&target)?;
+  for name in CERTIFICATE_FILES {
+    std::fs::copy(source.join(name), target.join(name))?;
+    #[cfg(unix)]
+    {
+      use std::os::unix::fs::PermissionsExt;
+      std::fs::set_permissions(target.join(name), std::fs::Permissions::from_mode(0o600))?;
+    }
+  }
+  Ok(())
 }

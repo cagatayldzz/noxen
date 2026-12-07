@@ -6,3 +6,5 @@
 *.p12
 *.pwd
 /dist-wgt/
+# Throwaway test certificates (no real key material)
+!/crates/wgt/tests/fixtures/*.p12

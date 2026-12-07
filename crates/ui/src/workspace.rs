@@ -22,7 +22,6 @@ use noxen_tizen::{guide, jobs::Job, settings};
 use std::path::PathBuf;
 
 const HISTORY_LIMIT: usize = 200;
-pub(crate) const PROFILE: &str = "noxen";
 
 /// What the main area shows.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,6 +44,7 @@ pub struct Workspace {
   pub(crate) running: Option<&'static str>,
   pub(crate) tv_ip: Entity<InputState>,
   pub(crate) token: Entity<InputState>,
+  pub(crate) cert_folder: Entity<InputState>,
   pub(crate) language_select: Entity<SelectState<Vec<SharedString>>>,
   root: PathBuf,
   task: Option<Task<()>>,
@@ -63,6 +63,7 @@ impl Workspace {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap_or_default();
     let tv_ip = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tvIpPlaceholder")));
     let token = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tmdbTokenPlaceholder")));
+    let cert_folder = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "certFolderPlaceholder")));
     let names: Vec<SharedString> = Language::ALL.iter().map(|language| SharedString::new_static(language.native_name())).collect();
     let selected_language = Language::ALL.iter().position(|language| *language == settings.language).map(IndexPath::new);
     let language_select = cx.new(|cx| SelectState::new(names, selected_language, window, cx));
@@ -83,6 +84,7 @@ impl Workspace {
       running: None,
       tv_ip,
       token,
+      cert_folder,
       language_select,
       root,
       task: None,
@@ -95,7 +97,7 @@ impl Workspace {
   /// Reloads the history and re-detects the state of every guide step.
   pub(crate) fn refresh(&mut self) {
     self.entries = load(&data_dir(), HISTORY_LIMIT);
-    self.steps = guide::steps(&self.entries, PROFILE);
+    self.steps = guide::steps(&self.entries);
     self.selected = 0;
   }
 
@@ -108,7 +110,7 @@ impl Workspace {
       return;
     }
     self.settings.language = language;
-    for (input, key) in [(&self.tv_ip, "tvIpPlaceholder"), (&self.token, "tmdbTokenPlaceholder")] {
+    for (input, key) in [(&self.tv_ip, "tvIpPlaceholder"), (&self.token, "tmdbTokenPlaceholder"), (&self.cert_folder, "certFolderPlaceholder")] {
       input.update(cx, |input, cx| input.set_placeholder(tr(language, key), window, cx));
     }
     self.save_settings(cx);
@@ -157,6 +159,14 @@ impl Workspace {
 
   pub(crate) fn ip(&self, cx: &App) -> String {
     self.tv_ip.read(cx).value().trim().to_string()
+  }
+
+  /// Imports the certificate folder typed in the guide.
+  pub(crate) fn import_certificate(&mut self, cx: &mut Context<Self>) {
+    let folder = self.cert_folder.read(cx).value().trim().trim_matches('\'').to_string();
+    if !folder.is_empty() {
+      self.start(Job::Certificate { folder: folder.into() }, cx);
+    }
   }
 
   pub(crate) fn save_token(&mut self, cx: &mut Context<Self>) {

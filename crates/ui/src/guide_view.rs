@@ -4,7 +4,7 @@ use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE_SM},
   widgets::card,
-  workspace::{Workspace, PROFILE},
+  workspace::Workspace,
 };
 use gpui_kit::{
   component::{
@@ -19,7 +19,7 @@ use gpui_kit::{
 };
 use noxen_tizen::{guide::Step, jobs::Job};
 
-const STUDIO_DOWNLOAD: &str = "https://developer.tizen.org/development/tizen-studio/download";
+const APPS2SAMSUNG: &str = "https://github.com/Apps2Samsung/Apps2Samsung/releases";
 const TMDB_API_PAGE: &str = "https://www.themoviedb.org/settings/api";
 
 impl Workspace {
@@ -114,17 +114,25 @@ impl Workspace {
   fn step_actions(&mut self, id: &'static str, cx: &mut Context<Self>) -> AnyElement {
     let l = self.language();
     match id {
-      "toolchain" | "certificate" => self.job_button("act-check", &tr(l, "checkAgain"), Job::Doctor, false, cx).into_any_element(),
-      "studio" => h_flex()
+      "toolchain" => self.job_button("act-check", &tr(l, "checkAgain"), Job::Doctor, false, cx).into_any_element(),
+      "certificate" => h_flex()
         .gap_2()
+        .flex_wrap()
         .child(
-          Button::new("act-studio-open")
-            .label(tr(l, "openDownloadPage"))
+          Button::new("act-cert-open")
+            .label(tr(l, "openApps2Samsung"))
             .small()
             .outline()
-            .on_click(cx.listener(|_, _, _, cx| cx.open_url(STUDIO_DOWNLOAD))),
+            .on_click(cx.listener(|_, _, _, cx| cx.open_url(APPS2SAMSUNG))),
         )
-        .child(self.job_button("act-studio-check", &tr(l, "checkAgain"), Job::Doctor, false, cx))
+        .child(div().w_80().child(Input::new(&self.cert_folder).small()))
+        .child(
+          Button::new("act-cert-import")
+            .label(tr(l, "importCertificate"))
+            .small()
+            .primary()
+            .on_click(cx.listener(|this, _, _, cx| this.import_certificate(cx))),
+        )
         .into_any_element(),
       "token" => h_flex()
         .gap_2()
@@ -133,7 +141,7 @@ impl Workspace {
         .child(Button::new("act-token-open").label(tr(l, "openTmdb")).small().ghost().on_click(cx.listener(|_, _, _, cx| cx.open_url(TMDB_API_PAGE))))
         .into_any_element(),
       "connect" => self.tv_button("act-connect", &tr(l, "connect"), |ip| Job::Connect { ip }, false, cx).into_any_element(),
-      "deploy" => self.tv_button("act-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip, profile: PROFILE.to_string() }, true, cx).into_any_element(),
+      "deploy" => self.tv_button("act-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip }, true, cx).into_any_element(),
       _ => div().into_any_element(),
     }
   }

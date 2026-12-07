@@ -1,20 +1,32 @@
 //! The steps of the Mac workflow as values, so the CLI and the Mac app run and record them the same way.
 
-use crate::{build, doctor, tv, Studio};
+use crate::{build, doctor, settings, tv};
 use anyhow::Result;
 use noxen_activity::Entry;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// One step of the workflow. `ip` is the TV's address; `profile` the Tizen certificate profile.
+/// One step of the workflow. `ip` is the TV's address.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Job {
   Doctor,
   Build,
-  Package { profile: String },
-  Connect { ip: String },
-  Install { ip: String },
-  Run { ip: String },
-  Deploy { ip: String, profile: String },
+  /// Check the certificate files in a folder (made by Apps2Samsung or Tizen Studio) and keep a copy.
+  Certificate {
+    folder: PathBuf,
+  },
+  Package,
+  Connect {
+    ip: String,
+  },
+  Install {
+    ip: String,
+  },
+  Run {
+    ip: String,
+  },
+  Deploy {
+    ip: String,
+  },
 }
 
 impl Job {
@@ -23,7 +35,8 @@ impl Job {
     match self {
       Job::Doctor => "doctor",
       Job::Build => "build",
-      Job::Package { .. } => "package",
+      Job::Certificate { .. } => "certificate",
+      Job::Package => "package",
       Job::Connect { .. } => "connect",
       Job::Install { .. } => "install",
       Job::Run { .. } => "run",
@@ -47,17 +60,20 @@ impl Job {
         }
       }
       Job::Build => build::build_web(root),
-      Job::Package { profile } => tv::package(&Studio::locate()?, root, profile),
-      Job::Connect { ip } => Ok(format!("connected: {}", tv::connect(&Studio::locate()?, ip)?)),
-      Job::Install { ip } => tv::install(&Studio::locate()?, root, ip),
-      Job::Run { ip } => tv::run(&Studio::locate()?, ip),
-      Job::Deploy { ip, profile } => {
-        let studio = Studio::locate()?;
-        let mut log = format!("connected: {}\n", tv::connect(&studio, ip)?);
+      Job::Certificate { folder } => {
+        settings::import_certificate(folder)?;
+        Ok(format!("certificate imported from {}\n", folder.display()))
+      }
+      Job::Package => tv::package(root),
+      Job::Connect { ip } => tv::connect(ip),
+      Job::Install { ip } => tv::install(root, ip),
+      Job::Run { ip } => tv::run(root, ip),
+      Job::Deploy { ip } => {
+        let mut log = tv::connect(ip)?;
         log += &build::build_web(root)?;
-        log += &tv::package(&studio, root, profile)?;
-        log += &tv::install(&studio, root, ip)?;
-        log += &tv::run(&studio, ip)?;
+        log += &tv::package(root)?;
+        log += &tv::install(root, ip)?;
+        log += &tv::run(root, ip)?;
         Ok(log)
       }
     }

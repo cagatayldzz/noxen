@@ -1,6 +1,6 @@
 //! The step-by-step guide from an empty Mac to the app running on the TV, with each step's state detected.
 
-use crate::{doctor, settings, Studio};
+use crate::{doctor, settings};
 use noxen_activity::Entry;
 
 /// One step of the guide.
@@ -17,8 +17,8 @@ pub fn succeeded(entries: &[Entry], step: &str) -> bool {
   entries.iter().any(|entry| entry.ok && entry.step == step)
 }
 
-/// The steps with their current state. `profile` is the Tizen certificate profile name.
-pub fn steps(entries: &[Entry], profile: &str) -> Vec<Step> {
+/// The steps with their current state.
+pub fn steps(entries: &[Entry]) -> Vec<Step> {
   let toolchain = doctor::run().iter().filter(|c| c.name == "wasm32 target" || c.name == "wasm-bindgen").all(|c| c.ok);
   vec![
     Step {
@@ -28,16 +28,10 @@ pub fn steps(entries: &[Entry], profile: &str) -> Vec<Step> {
       done: toolchain,
     },
     Step {
-      id: "studio",
-      title: "Install Tizen Studio",
-      detail: "Download the CLI installer, then in its Package Manager add \"TV Extensions\". It installs into ~/tizen-studio.",
-      done: Studio::locate().is_ok(),
-    },
-    Step {
       id: "certificate",
       title: "Create a Samsung certificate",
       detail: "Tizen Studio > Tools > Certificate Manager > + > Samsung > TV. Sign in with a Samsung account, add the TV's DUID, and name the profile \"noxen\".",
-      done: settings::has_certificate_profile(profile),
+      done: settings::has_certificate(),
     },
     Step {
       id: "token",
