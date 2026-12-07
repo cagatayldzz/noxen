@@ -20,3 +20,7 @@ cargo run -q -- deploy <tv-ip>   # build + package + install + launch
 ```
 
 Individual steps: `build`, `package`, `install <ip>`, `run <ip>`.
+
+## Look at the TV app in Chrome
+
+`bun run web` builds the app and serves `dist/` at http://localhost:5173/, then opens Chrome. Reload the page after rebuilding (run the command again). Remote keys do not exist in a browser: use the arrow keys; the Back key (exit) only works on the TV. The TMDB token must be saved (Guide, step 4) or exported as `TMDB_TOKEN`, otherwise each row shows an error.

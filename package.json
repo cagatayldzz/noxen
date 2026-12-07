@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "wizard": "bash scripts/app.sh --wizard",
+    "web": "cargo run -q -p noxen -- build >/dev/null && bun scripts/web.ts",
     "build": "bash scripts/app.sh release --build",
-    "check": "bash scripts/app.sh --check"
+    "check": "bash scripts/app.sh --check",
+    "icon": "bash scripts/app.sh --icon"
   }
 }

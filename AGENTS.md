@@ -32,6 +32,10 @@ No `unsafe` (`unsafe_code = "deny"`). Start with `scripts/code-map.sh`; give eac
 - The TMDB token is baked into the build from `TMDB_TOKEN`; never commit it. `.env`, `*.p12`, `*.pwd` are ignored.
 - The player URL format of vidrift.net is not yet confirmed; check its documentation before wiring it in.
 
+# Icon
+
+`apps/noxen-mac/resources/icon.svg` is the single source. `bun run icon` renders it (headless Chrome) into `AppIcon.icns` and the TV icon `web/icon.png`; commit both outputs.
+
 # Tests
 
 Tests live in the owning package's `tests/`. No inline test modules in production files. Tests that touch files use temporary directories.
