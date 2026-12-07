@@ -48,7 +48,7 @@
   "step_certificate_title": "Create a Samsung certificate",
   "step_certificate_detail": "Samsung TVs only run signed apps, even in Developer Mode. This is a free developer certificate for your own TV, not a store certificate: Certificate Manager > + > Samsung > TV, sign in with a Samsung account, add the TV's DUID (TV Settings > About), and name the profile \"noxen\". Noxen signs the app with it on every Deploy.",
   "step_token_title": "Add your TMDB token",
-  "step_token_detail": "themoviedb.org > Settings > API > copy the \"API Read Access Token\", paste it below and save. It is kept on this Mac only.",
+  "step_token_detail": "themoviedb.org > Settings > API > copy the \"API Read Access Token\" and put it in the project's .env.local file as TMDB_TOKEN=... (or paste it below and save). It stays on this Mac.",
   "step_developer_title": "Turn on Developer Mode on the TV",
   "step_developer_detail": "TV: Apps, press 1 2 3 4 5 on the remote, switch Developer Mode on, enter this Mac's IP address, restart the TV. Then type the TV's IP in the field at the top.",
   "step_connect_title": "Connect to the TV",

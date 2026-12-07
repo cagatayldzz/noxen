@@ -2,6 +2,7 @@
 /dist/
 .DS_Store
 .env
+.env.local
 *.p12
 *.pwd
 /dist-wgt/

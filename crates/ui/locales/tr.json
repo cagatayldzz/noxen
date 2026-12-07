@@ -48,7 +48,7 @@
   "step_certificate_title": "Samsung sertifikası oluştur",
   "step_certificate_detail": "Samsung TV'ler Geliştirici Modu'nda bile yalnızca imzalı uygulama çalıştırır. Bu, mağaza sertifikası değil, kendi TV'n için ücretsiz bir geliştirici sertifikasıdır: Certificate Manager > + > Samsung > TV, Samsung hesabınla giriş yap, TV'nin DUID'ini ekle (TV Ayarlar > Hakkında) ve profile \"noxen\" adını ver. Noxen her Yükle ve Çalıştır'da uygulamayı bununla imzalar.",
   "step_token_title": "TMDB token'ını ekle",
-  "step_token_detail": "themoviedb.org > Settings > API > \"API Read Access Token\"ı kopyala, aşağıya yapıştır ve kaydet. Yalnızca bu Mac'te saklanır.",
+  "step_token_detail": "themoviedb.org > Settings > API > \"API Read Access Token\"ı kopyala ve projedeki .env.local dosyasına TMDB_TOKEN=... olarak yaz (ya da aşağıya yapıştırıp kaydet). Bu Mac'te kalır.",
   "step_developer_title": "TV'de Geliştirici Modu'nu aç",
   "step_developer_detail": "TV: Uygulamalar, kumandada 1 2 3 4 5 tuşlarına bas, Geliştirici Modu'nu aç, bu Mac'in IP adresini gir, TV'yi yeniden başlat. Sonra yukarıdaki alana TV'nin IP'sini yaz.",
   "step_connect_title": "TV'ye bağlan",

@@ -30,3 +30,13 @@ fn guide_marks_steps_done_from_history() {
   assert!(!done("deploy"));
   assert!(!done("certificate"));
 }
+
+#[test]
+fn reads_the_token_from_dotenv_text() {
+  use noxen_tizen::settings::parse_env;
+  let text = "# comment\nOTHER=1\nexport TMDB_TOKEN=\"abc.def\"\n";
+  assert_eq!(parse_env(text, "TMDB_TOKEN").as_deref(), Some("abc.def"));
+  assert_eq!(parse_env("TMDB_TOKEN=\n", "TMDB_TOKEN"), None);
+  assert_eq!(parse_env("TMDB_TOKEN_X=1\n", "TMDB_TOKEN"), None);
+  assert_eq!(parse_env("TMDB_TOKEN = 'tok'\n", "TMDB_TOKEN").as_deref(), Some("tok"));
+}
