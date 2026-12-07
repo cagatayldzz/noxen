@@ -23,7 +23,7 @@ fn labels() -> Vec<&'static str> {
 }
 
 /// Magnifier icon for the search tab (the tab has no text).
-const SEARCH_ICON: &str = "<svg viewBox=\"0 0 24 24\" width=\"1.6rem\" height=\"1.6rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/></svg>";
+pub const SEARCH_ICON: &str = "<svg viewBox=\"0 0 24 24\" width=\"1.6rem\" height=\"1.6rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/></svg>";
 
 pub fn header_html() -> String {
   let tabs: String = labels()

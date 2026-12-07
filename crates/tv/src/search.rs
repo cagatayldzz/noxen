@@ -3,6 +3,7 @@
 use crate::{
   api, card, focus,
   html::{document, escape},
+  nav,
 };
 use noxen_tmdb::{parse_titles, search_url};
 use std::cell::Cell;
@@ -29,11 +30,12 @@ fn set_results(html: &str) {
 pub fn show() {
   GENERATION.set(GENERATION.get() + 1);
   let Some(rows) = document().and_then(|d| d.get_element_by_id("rows")) else { return };
-  rows.set_inner_html(
-    "<div class=\"search-bar\"><span class=\"search-icon\">\u{1F50D}</span>\
+  rows.set_inner_html(&format!(
+    "<div class=\"search-bar\"><span class=\"search-icon\">{icon}</span>\
      <input id=\"q\" type=\"text\" placeholder=\"Film veya dizi ara\u{2026}\" autocomplete=\"off\" spellcheck=\"false\"></div>\
      <div id=\"results\"><p class=\"hint\">Aramak için yazın, sonuçlara aşağı okla geçin.</p></div>",
-  );
+    icon = nav::SEARCH_ICON
+  ));
 }
 
 fn input() -> Option<web_sys::HtmlInputElement> {
@@ -41,6 +43,8 @@ fn input() -> Option<web_sys::HtmlInputElement> {
 }
 
 pub fn focus_input() {
+  // Only one thing has focus at a time: the box, not a poster.
+  focus::clear();
   if let Some(input) = input() {
     let _ = input.focus();
   }
