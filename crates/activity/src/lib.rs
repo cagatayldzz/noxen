@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const FILE: &str = "activity.jsonl";
@@ -18,14 +18,6 @@ pub struct Entry {
   pub millis: u64,
   /// What the step printed, or the error message when it failed.
   pub output: String,
-}
-
-/// `$NOXEN_DATA_DIR`, or `~/Library/Application Support/Noxen`.
-pub fn data_dir() -> PathBuf {
-  if let Some(dir) = std::env::var_os("NOXEN_DATA_DIR") {
-    return PathBuf::from(dir);
-  }
-  PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Library/Application Support/Noxen")
 }
 
 /// Runs `work`, then appends what happened to the history in `dir` and returns it. A history that cannot be written

@@ -17,6 +17,7 @@ Workspace: `apps/*` (executables), `crates/*` (libraries), `web/` (static Tizen 
 - `apps/noxen-tv`: thin CLI. Logic lives in crates.
 - `apps/noxen-mac`: thin Mac app (`Noxen`, GPUI Kit) that shows the history of work done on this Mac; logic in `crates/app` and `crates/ui`. Verify UI changes by running it (`bun run dev`).
 - `crates/activity`: JSONL history of steps, written by both the CLI and the Mac app.
+- `crates/storage`: data directory and `settings.json` (language, theme).
 - `crates/tizen`: Tizen Studio discovery, web build, packaging, install and launch.
 - `crates/tmdb`: TMDB types and URL builders, no I/O, so it is testable natively.
 - `crates/tv`: the WASM app (`cdylib`). Only crate that touches `web-sys`.
@@ -38,3 +39,7 @@ Tests live in the owning package's `tests/`. No inline test modules in productio
 # Checks
 
 Run `cargo fmt --all --check && cargo clippy --workspace --all-targets && cargo test --workspace` before finishing, and `cargo check -p noxen-tv --target wasm32-unknown-unknown`. Commit or push only when the user asks.
+
+# Mac interface
+
+Look follows AppForge: activity bar, Primer palette in `crates/ui/src/theme.rs`, Geist font. All UI text goes through `i18n::tr` with keys in `crates/ui/locales/{en,tr}.json`; both files keep identical keys (a test checks it). Colors come from `colors(cx)`, not raw values. UI changes are verified by running `bun run dev`; a test data directory outside `~/Desktop` avoids a macOS folder prompt.

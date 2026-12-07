@@ -2,7 +2,9 @@
 
 pub mod build;
 pub mod doctor;
+pub mod guide;
 pub mod jobs;
+pub mod settings;
 pub mod studio;
 pub mod tv;
 

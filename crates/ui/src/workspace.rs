@@ -1,44 +1,142 @@
-//! The window: a toolbar of steps, the history list on the left and the output of the selected entry on the right.
+//! The window state and the layout: title band with the TV address, activity bar, sidebar (Settings only) and main area.
 
-use crate::{format, TITLE_BAR_HEIGHT};
+use crate::{
+  i18n::{tr, trf},
+  sidebar::SettingsPage,
+  theme::{apply_theme, colors, FONT_SIZE},
+  TITLE_BAR_HEIGHT,
+};
 use gpui_kit::{
   component::{
-    button::{Button, ButtonVariants as _},
     h_flex,
     input::{Input, InputState},
-    scroll::ScrollableElement as _,
+    select::{SelectEvent, SelectState},
     tag::Tag,
-    v_flex, ActiveTheme, Disableable as _, Sizable as _, TitleBar,
+    v_flex, ActiveTheme as _, IndexPath, Sizable as _, TitleBar,
   },
-  prelude::FluentBuilder as _,
   *,
 };
-use noxen_activity::{data_dir, load, Entry};
-use noxen_tizen::jobs::Job;
+use noxen_activity::{load, Entry};
+use noxen_storage::{data_dir, Language, Settings, ThemePreference};
+use noxen_tizen::{guide, jobs::Job, settings};
 use std::path::PathBuf;
 
 const HISTORY_LIMIT: usize = 200;
-const DEFAULT_PROFILE: &str = "noxen";
+pub(crate) const PROFILE: &str = "noxen";
+
+/// What the main area shows.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Page {
+  Guide,
+  History,
+  Settings,
+}
 
 pub struct Workspace {
-  entries: Vec<Entry>,
-  selected: usize,
+  pub(crate) settings: Settings,
+  /// Set when `settings.json` could not be read; saving is then refused so the file is never overwritten.
+  settings_locked: bool,
+  pub(crate) page: Page,
+  pub(crate) settings_page: SettingsPage,
+  pub(crate) entries: Vec<Entry>,
+  pub(crate) steps: Vec<guide::Step>,
+  pub(crate) selected: usize,
   /// Name of the step that is running; steps run one at a time.
-  running: Option<&'static str>,
-  tv_ip: Entity<InputState>,
+  pub(crate) running: Option<&'static str>,
+  pub(crate) tv_ip: Entity<InputState>,
+  pub(crate) token: Entity<InputState>,
+  pub(crate) language_select: Entity<SelectState<Vec<SharedString>>>,
   root: PathBuf,
   task: Option<Task<()>>,
+  _subscriptions: Vec<Subscription>,
 }
 
 impl Workspace {
   pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    let (settings, settings_locked) = match Settings::load(&data_dir().join("settings.json")) {
+      Ok(settings) => (settings, false),
+      Err(_) => (Settings::default(), true),
+    };
+    apply_theme(settings.theme, window, cx);
+    let l = settings.language;
     // The workspace root: the Cargo workspace this executable was built from.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap_or_default();
-    let tv_ip = cx.new(|cx| InputState::new(window, cx).placeholder("TV IP, e.g. 192.168.1.20"));
-    Self { entries: load(&data_dir(), HISTORY_LIMIT), selected: 0, running: None, tv_ip, root, task: None }
+    let tv_ip = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tvIpPlaceholder")));
+    let token = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tmdbTokenPlaceholder")));
+    let names: Vec<SharedString> = Language::ALL.iter().map(|language| SharedString::new_static(language.native_name())).collect();
+    let selected_language = Language::ALL.iter().position(|language| *language == settings.language).map(IndexPath::new);
+    let language_select = cx.new(|cx| SelectState::new(names, selected_language, window, cx));
+    let subscription = cx.subscribe_in(&language_select, window, |this, _, event: &SelectEvent<Vec<SharedString>>, window, cx| {
+      let SelectEvent::Confirm(Some(name)) = event else { return };
+      if let Some(language) = Language::ALL.iter().find(|language| language.native_name() == name.as_ref()) {
+        this.set_language(*language, window, cx);
+      }
+    });
+    let mut this = Self {
+      settings,
+      settings_locked,
+      page: Page::Guide,
+      settings_page: SettingsPage::General,
+      entries: Vec::new(),
+      steps: Vec::new(),
+      selected: 0,
+      running: None,
+      tv_ip,
+      token,
+      language_select,
+      root,
+      task: None,
+      _subscriptions: vec![subscription],
+    };
+    this.refresh();
+    this
   }
 
-  fn start(&mut self, job: Job, cx: &mut Context<Self>) {
+  /// Reloads the history and re-detects the state of every guide step.
+  pub(crate) fn refresh(&mut self) {
+    self.entries = load(&data_dir(), HISTORY_LIMIT);
+    self.steps = guide::steps(&self.entries, PROFILE);
+    self.selected = 0;
+  }
+
+  pub(crate) fn language(&self) -> Language {
+    self.settings.language
+  }
+
+  pub(crate) fn set_language(&mut self, language: Language, window: &mut Window, cx: &mut Context<Self>) {
+    if self.settings.language == language {
+      return;
+    }
+    self.settings.language = language;
+    for (input, key) in [(&self.tv_ip, "tvIpPlaceholder"), (&self.token, "tmdbTokenPlaceholder")] {
+      input.update(cx, |input, cx| input.set_placeholder(tr(language, key), window, cx));
+    }
+    self.save_settings(cx);
+    cx.notify();
+  }
+
+  pub(crate) fn set_theme(&mut self, theme: ThemePreference, window: &mut Window, cx: &mut Context<Self>) {
+    if self.settings.theme == theme {
+      return;
+    }
+    self.settings.theme = theme;
+    apply_theme(theme, window, cx);
+    self.save_settings(cx);
+    cx.notify();
+  }
+
+  fn save_settings(&mut self, cx: &mut Context<Self>) {
+    if self.settings_locked {
+      eprintln!("settings.json is unreadable; not overwriting it");
+      return;
+    }
+    if let Err(error) = self.settings.save(&data_dir().join("settings.json")) {
+      eprintln!("Could not save the settings: {error}");
+    }
+    cx.notify();
+  }
+
+  pub(crate) fn start(&mut self, job: Job, cx: &mut Context<Self>) {
     if self.running.is_some() {
       return;
     }
@@ -49,8 +147,7 @@ impl Workspace {
       this
         .update(cx, |this, cx| {
           this.running = None;
-          this.entries = load(&data_dir(), HISTORY_LIMIT);
-          this.selected = 0;
+          this.refresh();
           cx.notify();
         })
         .ok();
@@ -58,117 +155,52 @@ impl Workspace {
     cx.notify();
   }
 
-  fn ip(&self, cx: &App) -> String {
+  pub(crate) fn ip(&self, cx: &App) -> String {
     self.tv_ip.read(cx).value().trim().to_string()
   }
 
-  /// A button for a step that needs the TV address; does nothing until one is typed.
-  fn tv_button(&self, id: &'static str, label: &'static str, make: fn(String) -> Job, cx: &mut Context<Self>) -> Button {
-    Button::new(id).label(label).small().outline().disabled(self.running.is_some()).on_click(cx.listener(move |this, _, _, cx| {
-      let ip = this.ip(cx);
-      if !ip.is_empty() {
-        this.start(make(ip), cx);
-      }
-    }))
+  pub(crate) fn save_token(&mut self, cx: &mut Context<Self>) {
+    let token = self.token.read(cx).value().trim().to_string();
+    if !token.is_empty() && settings::save_tmdb_token(&token).is_ok() {
+      self.refresh();
+      cx.notify();
+    }
   }
 
-  fn step_button(&self, id: &'static str, label: &'static str, job: Job, cx: &mut Context<Self>) -> Button {
-    Button::new(id)
-      .label(label)
-      .small()
-      .outline()
-      .disabled(self.running.is_some())
-      .on_click(cx.listener(move |this, _, _, cx| this.start(job.clone(), cx)))
-  }
-
-  fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-    let profile = DEFAULT_PROFILE.to_string();
-    let deploy_profile = profile.clone();
-    h_flex()
-      .gap_2()
-      .p_3()
-      .items_center()
+  fn title_band(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    let c = colors(cx);
+    let l = self.language();
+    TitleBar::new()
+      .h(TITLE_BAR_HEIGHT)
+      .pl(px(96.))
+      .bg(c.rail)
       .border_b_1()
-      .border_color(cx.theme().border)
-      .child(self.step_button("doctor", "Doctor", Job::Doctor, cx))
-      .child(self.step_button("build", "Build", Job::Build, cx))
-      .child(self.step_button("package", "Package", Job::Package { profile }, cx))
-      .child(div().w_56().child(Input::new(&self.tv_ip)))
-      .child(self.tv_button("connect", "Connect", |ip| Job::Connect { ip }, cx))
-      .child(self.tv_button("install", "Install", |ip| Job::Install { ip }, cx))
-      .child(self.tv_button("run", "Run", |ip| Job::Run { ip }, cx))
-      .child(Button::new("deploy").label("Deploy").small().primary().disabled(self.running.is_some()).on_click(cx.listener(move |this, _, _, cx| {
-        let ip = this.ip(cx);
-        if !ip.is_empty() {
-          this.start(Job::Deploy { ip, profile: deploy_profile.clone() }, cx);
-        }
-      })))
-      .child(div().flex_1())
-      .children(self.running.map(|name| Tag::info().child(format!("running {name}…"))))
-  }
-
-  fn list(&self, cx: &mut Context<Self>) -> impl IntoElement {
-    let theme = cx.theme().clone();
-    let rows = self.entries.iter().enumerate().map(|(index, entry)| {
-      let tag = if entry.ok { Tag::success().child("ok") } else { Tag::danger().child("failed") };
-      h_flex()
-        .id(("entry", entry.at * 1000 + index as u64))
-        .w_full()
-        .gap_2()
-        .px_3()
-        .py_2()
-        .items_center()
-        .cursor_pointer()
-        .when(index == self.selected, |row| row.bg(theme.list_active))
-        .on_click(cx.listener(move |this, _, _, cx| {
-          this.selected = index;
-          cx.notify();
-        }))
-        .child(tag)
-        .child(div().flex_1().child(entry.step.clone()))
-        .child(div().text_xs().text_color(theme.muted_foreground).child(format!("{} · {}", format::ago(entry.at), format::duration(entry.millis))))
-    });
-    let body = if self.entries.is_empty() {
-      div().p_4().text_color(theme.muted_foreground).child("Nothing has run on this Mac yet. Start with Doctor.").into_any_element()
-    } else {
-      v_flex().children(rows).into_any_element()
-    };
-    v_flex().id("history").w(px(380.)).h_full().border_r_1().border_color(theme.border).overflow_y_scrollbar().child(body)
-  }
-
-  fn output(&self, cx: &mut Context<Self>) -> impl IntoElement {
-    let theme = cx.theme().clone();
-    let text = self.entries.get(self.selected).map(|entry| entry.output.clone()).unwrap_or_default();
-    v_flex()
-      .id("output")
-      .flex_1()
-      .min_w_0()
-      .h_full()
-      .p_4()
-      .overflow_y_scrollbar()
-      .font_family("Menlo")
-      .text_xs()
-      .text_color(theme.foreground)
-      .child(text)
+      .border_color(c.border)
+      .child(div().font_weight(FontWeight::SEMIBOLD).child("Noxen"))
+      .child(
+        h_flex()
+          .flex_1()
+          .justify_end()
+          .gap_2()
+          .pr_3()
+          .items_center()
+          .children(self.running.map(|name| Tag::info().child(trf(l, "running", &[&tr(l, name)]))))
+          .child(div().w_56().child(Input::new(&self.tv_ip).small())),
+      )
   }
 }
 
 impl Render for Workspace {
   fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     let theme = cx.theme().clone();
-    v_flex()
-      .size_full()
-      .bg(theme.background)
-      .text_color(theme.foreground)
-      .child(
-        TitleBar::new()
-          .h(TITLE_BAR_HEIGHT)
-          .pl(px(96.))
-          .border_b_1()
-          .border_color(theme.border)
-          .child(div().font_weight(FontWeight::SEMIBOLD).child("Noxen")),
-      )
-      .child(self.toolbar(cx))
-      .child(h_flex().flex_1().min_h_0().child(self.list(cx)).child(self.output(cx)))
+    let main = match self.page {
+      Page::Guide => self.render_guide(cx).into_any_element(),
+      Page::History => self.render_history(cx).into_any_element(),
+      Page::Settings => self.render_settings(cx).into_any_element(),
+    };
+    let sidebar = (self.page == Page::Settings).then(|| self.render_sidebar(cx));
+    let body =
+      h_flex().flex_1().min_h_0().child(self.render_rail(cx)).children(sidebar).child(v_flex().flex_1().h_full().min_w_0().min_h_0().child(main));
+    v_flex().size_full().bg(theme.background).text_color(theme.foreground).text_size(FONT_SIZE).child(self.title_band(cx)).child(body)
   }
 }

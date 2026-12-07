@@ -16,6 +16,7 @@ doctest = false
 
 [dependencies]
 noxen-activity.workspace = true
+noxen-storage.workspace = true
 anyhow.workspace = true
 
 [dev-dependencies]

@@ -1,7 +1,7 @@
 //! Startup: initializes the Kit, opens the window, binds keys and the menu.
 
 use gpui_kit::{component::TitleBar, *};
-use noxen_ui::{Assets, Quit, Workspace, MIN_HEIGHT, MIN_WIDTH, TITLE_BAR_HEIGHT};
+use noxen_ui::{install_fonts, Assets, Quit, Workspace, MIN_HEIGHT, MIN_WIDTH, TITLE_BAR_HEIGHT};
 
 pub fn run() {
   let app = gpui_kit::application().with_assets(Assets);
@@ -13,6 +13,7 @@ pub fn run() {
   });
   app.run(|cx| {
     gpui_kit::init(cx);
+    install_fonts(cx);
     cx.activate(true);
     cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
     cx.set_menus(vec![Menu::new("Noxen").items([MenuItem::action("Quit Noxen", Quit)])]);

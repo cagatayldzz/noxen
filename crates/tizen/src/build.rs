@@ -15,10 +15,11 @@ pub fn build_web(root: &Path) -> Result<String> {
   std::fs::create_dir_all(dist.join("pkg"))?;
 
   let mut log = String::new();
-  log += &step(
-    Command::new("cargo").current_dir(root).args(["build", "--release", "--locked", "-p", "noxen-tv", "--target", WASM_TARGET]),
-    "cargo build",
-  )?;
+  let mut cargo = Command::new("cargo");
+  if let Some(token) = crate::settings::tmdb_token() {
+    cargo.env("TMDB_TOKEN", token);
+  }
+  log += &step(cargo.current_dir(root).args(["build", "--release", "--locked", "-p", "noxen-tv", "--target", WASM_TARGET]), "cargo build")?;
   let wasm = root.join("target").join(WASM_TARGET).join("release/noxen_tv.wasm");
   log += &step(
     Command::new("wasm-bindgen").args(["--target", "web", "--no-typescript", "--out-dir"]).arg(dist.join("pkg")).arg(&wasm),

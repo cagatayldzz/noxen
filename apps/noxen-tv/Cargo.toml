@@ -14,5 +14,6 @@ workspace = true
 [dependencies]
 noxen-tizen.workspace = true
 noxen-activity.workspace = true
+noxen-storage.workspace = true
 anyhow.workspace = true
 clap.workspace = true

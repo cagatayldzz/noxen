@@ -17,5 +17,7 @@ doctest = false
 [dependencies]
 noxen-activity.workspace = true
 noxen-tizen.workspace = true
+noxen-storage.workspace = true
+serde_json.workspace = true
 gpui-kit.workspace = true
 gpui-kit-assets.workspace = true

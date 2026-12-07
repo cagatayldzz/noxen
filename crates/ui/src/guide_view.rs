@@ -1,0 +1,140 @@
+//! The guide: progress, then one card per step with its state, instructions and action.
+
+use crate::{
+  i18n::{tr, trf},
+  theme::{colors, FONT_SIZE_SM},
+  widgets::card,
+  workspace::{Workspace, PROFILE},
+};
+use gpui_kit::{
+  component::{
+    button::{Button, ButtonVariants as _},
+    h_flex,
+    input::Input,
+    scroll::ScrollableElement as _,
+    v_flex, Sizable as _,
+  },
+  prelude::FluentBuilder as _,
+  *,
+};
+use noxen_tizen::{guide::Step, jobs::Job};
+
+const STUDIO_DOWNLOAD: &str = "https://developer.tizen.org/development/tizen-studio/download";
+const TMDB_API_PAGE: &str = "https://www.themoviedb.org/settings/api";
+
+impl Workspace {
+  pub(crate) fn render_guide(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+    let c = colors(cx);
+    let l = self.language();
+    let total = self.steps.len();
+    let done = self.steps.iter().filter(|s| s.done).count();
+    // The first step that is not done is the one to work on now.
+    let current = self.steps.iter().position(|s| !s.done);
+    let progress = h_flex()
+      .gap_3()
+      .items_center()
+      .child(
+        div()
+          .flex_1()
+          .h(px(6.))
+          .rounded_full()
+          .bg(c.surface_alt)
+          .child(div().h_full().rounded_full().bg(c.primary_button).w(relative(done as f32 / total.max(1) as f32))),
+      )
+      .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(trf(l, "stepsDone", &[&done.to_string(), &total.to_string()])));
+    let steps = self.steps.clone();
+    let cards: Vec<AnyElement> =
+      steps.iter().enumerate().map(|(index, step)| self.step_card(index, step, current == Some(index), cx).into_any_element()).collect();
+    v_flex().id("guide").flex_1().min_h_0().overflow_y_scrollbar().child(
+      v_flex()
+        .w_full()
+        .max_w(rems(50.))
+        .mx_auto()
+        .px_6()
+        .py_6()
+        .gap_4()
+        .child(
+          v_flex()
+            .gap_1()
+            .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(tr(l, "guideHeading")))
+            .child(div().text_color(c.text_secondary).child(tr(l, "appSubtitle"))),
+        )
+        .child(progress)
+        .children(cards),
+    )
+  }
+
+  fn step_card(&mut self, index: usize, step: &Step, current: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    let c = colors(cx);
+    let l = self.language();
+    let (badge_bg, badge_fg) = if step.done {
+      (c.success, c.on_accent)
+    } else if current {
+      (c.accent, c.on_accent)
+    } else {
+      (c.surface_alt, c.text_secondary)
+    };
+    let badge = div()
+      .size_8()
+      .flex_none()
+      .rounded_full()
+      .flex()
+      .items_center()
+      .justify_center()
+      .font_weight(FontWeight::SEMIBOLD)
+      .bg(badge_bg)
+      .text_color(badge_fg)
+      .child(if step.done { "✓".to_string() } else { (index + 1).to_string() });
+    let (status, status_color) = if step.done {
+      (tr(l, "done"), c.success)
+    } else if current {
+      (tr(l, "next"), c.accent)
+    } else {
+      (tr(l, "todo"), c.text_secondary)
+    };
+    let title = tr(l, &format!("step_{}_title", step.id));
+    let detail = tr(l, &format!("step_{}_detail", step.id));
+    card(cx, current).when(step.done, |d| d.opacity(0.8)).child(badge).child(
+      v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap_2()
+        .child(
+          h_flex()
+            .gap_2()
+            .items_center()
+            .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
+            .child(div().text_size(FONT_SIZE_SM).text_color(status_color).child(status)),
+        )
+        .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(detail))
+        .child(h_flex().child(self.step_actions(step.id, cx))),
+    )
+  }
+
+  fn step_actions(&mut self, id: &'static str, cx: &mut Context<Self>) -> AnyElement {
+    let l = self.language();
+    match id {
+      "toolchain" | "certificate" => self.job_button("act-check", &tr(l, "checkAgain"), Job::Doctor, false, cx).into_any_element(),
+      "studio" => h_flex()
+        .gap_2()
+        .child(
+          Button::new("act-studio-open")
+            .label(tr(l, "openDownloadPage"))
+            .small()
+            .outline()
+            .on_click(cx.listener(|_, _, _, cx| cx.open_url(STUDIO_DOWNLOAD))),
+        )
+        .child(self.job_button("act-studio-check", &tr(l, "checkAgain"), Job::Doctor, false, cx))
+        .into_any_element(),
+      "token" => h_flex()
+        .gap_2()
+        .child(div().w_80().child(Input::new(&self.token).small()))
+        .child(Button::new("act-token-save").label(tr(l, "save")).small().primary().on_click(cx.listener(|this, _, _, cx| this.save_token(cx))))
+        .child(Button::new("act-token-open").label(tr(l, "openTmdb")).small().ghost().on_click(cx.listener(|_, _, _, cx| cx.open_url(TMDB_API_PAGE))))
+        .into_any_element(),
+      "connect" => self.tv_button("act-connect", &tr(l, "connect"), |ip| Job::Connect { ip }, false, cx).into_any_element(),
+      "deploy" => self.tv_button("act-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip, profile: PROFILE.to_string() }, true, cx).into_any_element(),
+      _ => div().into_any_element(),
+    }
+  }
+}

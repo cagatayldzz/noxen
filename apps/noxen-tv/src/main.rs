@@ -53,7 +53,7 @@ impl From<Command> for Job {
 
 fn main() -> Result<()> {
   let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize()?;
-  let entry = Job::from(Cli::parse().command).run_recorded(&root, &noxen_activity::data_dir());
+  let entry = Job::from(Cli::parse().command).run_recorded(&root, &noxen_storage::data_dir());
   print!("{}", entry.output);
   if !entry.ok {
     std::process::exit(1);

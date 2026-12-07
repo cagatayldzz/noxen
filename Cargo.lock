@@ -4413,6 +4413,7 @@ dependencies = [
  "anyhow",
  "clap",
  "noxen-activity",
+ "noxen-storage",
  "noxen-tizen",
 ]
 
@@ -4441,11 +4442,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "noxen-storage"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "noxen-tizen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "noxen-activity",
+ "noxen-storage",
  "tempfile",
 ]
 
@@ -4476,7 +4487,9 @@ dependencies = [
  "gpui-kit",
  "gpui-kit-assets",
  "noxen-activity",
+ "noxen-storage",
  "noxen-tizen",
+ "serde_json",
 ]
 
 [[package]]
