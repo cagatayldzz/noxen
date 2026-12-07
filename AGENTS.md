@@ -1,0 +1,40 @@
+# Language
+
+English for all project-owned identifiers, comments, UI text, logs, tests, docs and scripts. Conversation may use the user's language.
+
+# Purpose
+
+Noxen is a personal Samsung TV app (QE55S85D, Tizen 8.0, sideloaded in Developer Mode, never published to the store). It shows a TMDB-powered home screen and plays titles with the player from <https://vidrift.net/>. Tizen TVs run only web apps, so the app is Rust compiled to WebAssembly inside a Tizen web shell; Rust also provides the `noxen` command line tool.
+
+# Formatting
+
+2 spaces, LF, final newline (EditorConfig and `rustfmt.toml` match). Run `cargo fmt --all` after Rust changes.
+
+# Layout
+
+Workspace: `apps/*` (executables), `crates/*` (libraries), `web/` (static Tizen shell: `config.xml`, `index.html`, CSS, icon).
+
+- `apps/noxen-tv`: thin CLI. Logic lives in crates.
+- `apps/noxen-mac`: thin Mac app (`Noxen`, GPUI Kit) that shows the history of work done on this Mac; logic in `crates/app` and `crates/ui`. Verify UI changes by running it (`bun run dev`).
+- `crates/activity`: JSONL history of steps, written by both the CLI and the Mac app.
+- `crates/tizen`: Tizen Studio discovery, web build, packaging, install and launch.
+- `crates/tmdb`: TMDB types and URL builders, no I/O, so it is testable natively.
+- `crates/tv`: the WASM app (`cdylib`). Only crate that touches `web-sys`.
+
+No `unsafe` (`unsafe_code = "deny"`). Start with `scripts/code-map.sh`; give each new file a `//!` header; split files that pass about 400 lines. Update `docs/development.md` when the workflow changes.
+
+# TV constraints
+
+- Remote keys: Back is keyCode 10009; arrows are 37-40. Focus is a `.focus` class, never the mouse.
+- Design for 1920x1080, text readable from 3 m (28px or larger body text).
+- Tizen 8 runs Chromium 108-class web engine: avoid brand-new web APIs.
+- The TMDB token is baked into the build from `TMDB_TOKEN`; never commit it. `.env`, `*.p12`, `*.pwd` are ignored.
+- The player URL format of vidrift.net is not yet confirmed; check its documentation before wiring it in.
+
+# Tests
+
+Tests live in the owning package's `tests/`. No inline test modules in production files. Tests that touch files use temporary directories.
+
+# Checks
+
+Run `cargo fmt --all --check && cargo clippy --workspace --all-targets && cargo test --workspace` before finishing, and `cargo check -p noxen-tv --target wasm32-unknown-unknown`. Commit or push only when the user asks.

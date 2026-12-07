@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = ["apps/*", "crates/*"]
+default-members = ["apps/noxen-tv"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+publish = false
+license = "UNLICENSED"
+repository = "https://github.com/cagatayldzz/noxen"
+
+[workspace.dependencies]
+noxen-tizen = { path = "crates/tizen" }
+noxen-activity = { path = "crates/activity" }
+noxen-app = { path = "crates/app" }
+noxen-ui = { path = "crates/ui" }
+noxen-tmdb = { path = "crates/tmdb" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+gpui-kit = { version = "0.13.0", features = ["gpui-fast"] }
+gpui-kit-assets = "0.13.0"
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"
+
+# Dependencies are slow without optimization, so they are optimized in development builds too.
+[profile.dev.package."*"]
+debug = false
+opt-level = 3

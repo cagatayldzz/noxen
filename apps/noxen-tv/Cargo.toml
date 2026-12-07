@@ -1,0 +1,18 @@
+[package]
+name = "noxen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Noxen command line: build, package, install and run the TV app"
+
+[lints]
+workspace = true
+
+[dependencies]
+noxen-tizen.workspace = true
+noxen-activity.workspace = true
+anyhow.workspace = true
+clap.workspace = true

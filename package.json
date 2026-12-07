@@ -1,0 +1,10 @@
+{
+  "name": "noxen",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "bash scripts/app.sh --dev",
+    "build": "bash scripts/app.sh release --build",
+    "check": "bash scripts/app.sh --check"
+  }
+}

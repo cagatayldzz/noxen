@@ -1,0 +1,22 @@
+# Expose the native executable target used by the bundle script.
+
+[package]
+name = "noxen-mac"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Noxen for Mac: see the work done on this Mac and run build, package and install steps"
+default-run = "Noxen"
+
+[lints]
+workspace = true
+
+[dependencies]
+noxen-app.workspace = true
+
+[[bin]]
+name = "Noxen"
+path = "src/main.rs"

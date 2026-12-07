@@ -1,0 +1,21 @@
+[package]
+name = "noxen-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Mac interface (GPUI Kit): the history of the work done on this Mac"
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+noxen-activity.workspace = true
+noxen-tizen.workspace = true
+gpui-kit.workspace = true
+gpui-kit-assets.workspace = true

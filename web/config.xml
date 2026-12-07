@@ -4,6 +4,8 @@
     <tizen:application id="Noxen0001.Noxen" package="Noxen0001" required_version="8.0"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.all"/>
+    <access origin="*" subdomains="true"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <icon src="icon.png"/>
     <name>Noxen</name>
     <tizen:profile name="tv-samsung"/>

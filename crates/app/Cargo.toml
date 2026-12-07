@@ -1,0 +1,20 @@
+[package]
+name = "noxen-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Mac application: startup, window and key bindings"
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+noxen-ui.workspace = true
+gpui-kit.workspace = true
+

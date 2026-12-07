@@ -1,0 +1,16 @@
+html, body {
+  margin: 0;
+  background: #0b0b10;
+  color: #fff;
+  font-family: sans-serif;
+  overflow-x: hidden;
+}
+#app > h1 { text-align: center; font-size: 120px; letter-spacing: 12px; margin-top: 30vh; }
+.row-block { padding: 0 60px; }
+.row-block h2 { font-size: 36px; margin: 40px 0 16px; }
+.row { display: flex; gap: 24px; overflow: hidden; padding: 12px 0; }
+.poster { flex: 0 0 240px; transition: transform 0.15s; outline: 4px solid transparent; border-radius: 10px; }
+.poster img { width: 100%; border-radius: 8px; display: block; }
+.poster span { display: block; font-size: 22px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poster.focus { transform: scale(1.1); outline-color: #fff; }
+.error { padding: 0 60px; color: #ff6b6b; font-size: 26px; }
