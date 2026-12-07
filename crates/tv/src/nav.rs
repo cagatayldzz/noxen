@@ -22,10 +22,40 @@ fn labels() -> Vec<&'static str> {
   std::iter::once("Ara").chain(SECTIONS.iter().map(|section| section.label)).collect()
 }
 
+/// Magnifier icon for the search tab (the tab has no text).
+const SEARCH_ICON: &str = "<svg viewBox=\"0 0 24 24\" width=\"1.6rem\" height=\"1.6rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5 21 21\"/></svg>";
+
 pub fn header_html() -> String {
-  let tabs: String =
-    labels().iter().enumerate().map(|(index, label)| format!("<div class=\"tab\" data-tab=\"{index}\">{}</div>", escape(label))).collect();
-  format!("<header class=\"top\"><span class=\"brand\">NOXEN</span><nav id=\"tabs\">{tabs}</nav></header>")
+  let tabs: String = labels()
+    .iter()
+    .enumerate()
+    .map(|(index, label)| {
+      let content = if index == SEARCH_TAB { SEARCH_ICON.to_string() } else { escape(label) };
+      let class = if index == SEARCH_TAB { "tab icon" } else { "tab" };
+      format!("<div class=\"{class}\" data-tab=\"{index}\">{content}</div>")
+    })
+    .collect();
+  format!(
+    "<header class=\"top\"><div class=\"logo\"><span class=\"logo-mark\">N</span><span class=\"brand\">NOXEN</span></div>\
+     <nav id=\"tabs\">{tabs}</nav><div class=\"clock\" id=\"clock\"></div></header>"
+  )
+}
+
+/// Shows the time at the right of the header and keeps it current.
+pub fn start_clock() {
+  fn tick() {
+    let now = js_sys::Date::new_0();
+    if let Some(clock) = document().and_then(|d| d.get_element_by_id("clock")) {
+      clock.set_text_content(Some(&format!("{:02}:{:02}", now.get_hours(), now.get_minutes())));
+    }
+  }
+  tick();
+  let handler = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(tick);
+  if let Some(window) = web_sys::window() {
+    use wasm_bindgen::JsCast;
+    let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(handler.as_ref().unchecked_ref(), 20_000);
+  }
+  handler.forget();
 }
 
 pub fn active() -> usize {
