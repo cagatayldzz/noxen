@@ -1,0 +1,32 @@
+//! The big banner behind the rows: it shows the backdrop, title and summary of the poster that has focus.
+
+use crate::html::document;
+use wasm_bindgen::JsCast;
+
+fn set_text(id: &str, text: &str) {
+  if let Some(element) = document().and_then(|d| d.get_element_by_id(id)) {
+    element.set_text_content(Some(text));
+  }
+}
+
+/// Shows the title described by the `data-*` attributes of `poster`.
+pub fn show(poster: &web_sys::Element) {
+  let Some(poster) = poster.dyn_ref::<web_sys::HtmlElement>() else { return };
+  let data = poster.dataset();
+  let get = |name: &str| data.get(name).unwrap_or_default();
+  set_text("hero-title", &get("title"));
+  set_text("hero-meta", &get("meta"));
+  set_text("hero-overview", &get("overview"));
+  let Some(document) = document() else { return };
+  let Some(background) = document.get_element_by_id("hero-bg").and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok()) else { return };
+  let backdrop = get("backdrop");
+  if backdrop.is_empty() || background.get_attribute("data-current").as_deref() == Some(backdrop.as_str()) {
+    return;
+  }
+  let _ = background.set_attribute("data-current", &backdrop);
+  let _ = background.style().set_property("background-image", &format!("url({backdrop})"));
+  // Restart the fade-in animation for the new image.
+  let _ = background.class_list().remove_1("in");
+  let _ = background.offset_width();
+  let _ = background.class_list().add_1("in");
+}

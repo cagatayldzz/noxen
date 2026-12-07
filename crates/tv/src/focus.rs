@@ -1,0 +1,86 @@
+//! Focus on posters: which one is focused, moving between rows and columns, and keeping it on screen.
+
+use crate::{hero, html::document};
+use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
+
+const FOCUS: &str = "focus";
+
+pub fn current() -> Option<Element> {
+  document()?.query_selector(".poster.focus").ok().flatten()
+}
+
+fn index_in_row(poster: &Element) -> u32 {
+  let mut index = 0;
+  let mut sibling = poster.previous_element_sibling();
+  while let Some(element) = sibling {
+    index += 1;
+    sibling = element.previous_element_sibling();
+  }
+  index
+}
+
+fn poster_at(row: &Element, index: u32) -> Option<Element> {
+  let count = row.child_element_count();
+  if count == 0 {
+    return None;
+  }
+  row.children().item(index.min(count - 1))
+}
+
+/// Puts focus on `poster`: marks it, updates the banner and scrolls its row and the rows column.
+pub fn focus(poster: &Element) {
+  if let Some(old) = current() {
+    let _ = old.class_list().remove_1(FOCUS);
+  }
+  let _ = poster.class_list().add_1(FOCUS);
+  hero::show(poster);
+  let smooth = |block, inline| {
+    let options = ScrollIntoViewOptions::new();
+    options.set_behavior(ScrollBehavior::Smooth);
+    options.set_block(block);
+    options.set_inline(inline);
+    options
+  };
+  poster.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Nearest, ScrollLogicalPosition::Center));
+  if let Some(block) = poster.parent_element().and_then(|row| row.parent_element()) {
+    block.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Start, ScrollLogicalPosition::Nearest));
+  }
+}
+
+/// Focuses the first poster if nothing has focus yet.
+pub fn ensure() {
+  if current().is_none() {
+    if let Some(first) = document().and_then(|d| d.query_selector(".poster").ok().flatten()) {
+      focus(&first);
+    }
+  }
+}
+
+/// Moves focus: `rows` up (-1) or down (+1), `columns` left (-1) or right (+1).
+pub fn step(rows: i32, columns: i32) {
+  let Some(poster) = current() else { return ensure() };
+  let target = if columns > 0 {
+    poster.next_element_sibling()
+  } else if columns < 0 {
+    poster.previous_element_sibling()
+  } else {
+    let Some(row) = poster.parent_element() else { return };
+    let Some(block) = row.parent_element() else { return };
+    let mut neighbor = if rows > 0 { block.next_element_sibling() } else { block.previous_element_sibling() };
+    // Rows that have no posters yet (still loading, or failed) are skipped.
+    let mut found = None;
+    while let Some(candidate) = neighbor {
+      if let Some(track) = candidate.query_selector(".row").ok().flatten() {
+        found = poster_at(&track, index_in_row(&poster));
+        if found.is_some() {
+          break;
+        }
+      }
+      neighbor = if rows > 0 { candidate.next_element_sibling() } else { candidate.previous_element_sibling() };
+    }
+    found
+  };
+  if let Some(target) = target {
+    focus(&target);
+  }
+}

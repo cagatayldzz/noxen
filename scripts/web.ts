@@ -5,17 +5,25 @@ import { join, normalize } from "node:path";
 const root = join(import.meta.dir, "..", "dist");
 const port = Number(process.argv[2] ?? 5173);
 
-const server = Bun.serve({
-  port,
-  async fetch(request) {
-    const path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(/^(\.\.[/\\])+/, "");
-    const file = Bun.file(join(root, path.endsWith("/") ? `${path}index.html` : path));
-    if (!(await file.exists())) return new Response("Not found", { status: 404 });
-    // Never cache: every reload shows the latest build.
-    return new Response(file, { headers: { "Cache-Control": "no-store" } });
-  },
-});
+const handler = async (request: Request) => {
+  const path = normalize(decodeURIComponent(new URL(request.url).pathname)).replace(/^(\.\.[/\\])+/, "");
+  const file = Bun.file(join(root, path.endsWith("/") ? `${path}index.html` : path));
+  if (!(await file.exists())) return new Response("Not found", { status: 404 });
+  // Never cache: every reload shows the latest build.
+  return new Response(file, { headers: { "Cache-Control": "no-store" } });
+};
 
+// If the port is taken (an earlier run is still going), use the next free one.
+function listen(start: number) {
+  for (let candidate = start; candidate < start + 20; candidate++) {
+    try {
+      return Bun.serve({ port: candidate, fetch: handler });
+    } catch {}
+  }
+  throw new Error(`no free port from ${start}`);
+}
+
+const server = listen(port);
 const url = `http://localhost:${server.port}/`;
 console.log(`Noxen TV app: ${url}  (Ctrl+C to stop)`);
 if (!process.env.NO_OPEN) Bun.spawn(["open", "-a", "Google Chrome", url]);

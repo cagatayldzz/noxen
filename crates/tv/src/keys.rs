@@ -1,9 +1,14 @@
-//! Remote control keys: Back exits the app, arrows move focus between posters.
+//! Remote control keys: Back exits the app, arrows move focus.
 
+use crate::{detail, focus, player};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
 const KEY_BACK: u32 = 10009;
+const KEY_ENTER: u32 = 13;
+// Backspace and Escape do the same as Back, to try the app in a desktop browser.
+const KEY_BACKSPACE: u32 = 8;
+const KEY_ESCAPE: u32 = 27;
 const KEY_LEFT: u32 = 37;
 const KEY_UP: u32 = 38;
 const KEY_RIGHT: u32 = 39;
@@ -16,15 +21,46 @@ extern "C" {
 }
 
 pub fn install() {
-  let handler = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|event: web_sys::KeyboardEvent| match event.key_code() {
-    KEY_BACK => exit(),
-    KEY_LEFT => move_focus(0, -1),
-    KEY_RIGHT => move_focus(0, 1),
-    KEY_UP => move_focus(-1, 0),
-    KEY_DOWN => move_focus(1, 0),
-    _ => (),
+  let handler = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|event: web_sys::KeyboardEvent| {
+    let code = event.key_code();
+    if player::is_open() {
+      // The iframe gets the keys itself; only Back (when it reaches us) closes the player.
+      if matches!(code, KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE) {
+        player::close();
+        event.prevent_default();
+      }
+      return;
+    }
+    if detail::is_open() {
+      match code {
+        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => detail::back(),
+        KEY_ENTER => detail::activate(),
+        KEY_LEFT => detail::step(0, -1),
+        KEY_RIGHT => detail::step(0, 1),
+        KEY_UP => detail::step(-1, 0),
+        KEY_DOWN => detail::step(1, 0),
+        _ => return,
+      }
+      event.prevent_default();
+      return;
+    }
+    match code {
+      KEY_BACK => exit(),
+      KEY_ENTER => {
+        if let Some(poster) = focus::current() {
+          detail::open(&poster);
+        }
+      }
+      KEY_LEFT => focus::step(0, -1),
+      KEY_RIGHT => focus::step(0, 1),
+      KEY_UP => focus::step(-1, 0),
+      KEY_DOWN => focus::step(1, 0),
+      _ => return,
+    }
+    // The arrows must not scroll the page by themselves.
+    event.prevent_default();
   });
-  if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+  if let Some(document) = crate::html::document() {
     let _ = document.add_event_listener_with_callback("keydown", handler.as_ref().unchecked_ref());
   }
   // The listener lives as long as the page.
@@ -37,36 +73,5 @@ fn exit() {
     if let Some(exit) = exit.dyn_ref::<js_sys::Function>() {
       let _ = exit.call0(&app);
     }
-  }
-}
-
-/// Moves focus between `.poster` elements: `row` changes `.row`, `col` changes the poster within a row.
-fn move_focus(row: i32, col: i32) {
-  let Some(document) = web_sys::window().and_then(|w| w.document()) else { return };
-  let Some(current) = document.query_selector(".poster.focus").ok().flatten() else {
-    focus(document.query_selector(".poster").ok().flatten());
-    return;
-  };
-  let Some(row_el) = current.parent_element() else { return };
-  let target = if col != 0 {
-    if col > 0 {
-      current.next_element_sibling()
-    } else {
-      current.previous_element_sibling()
-    }
-  } else {
-    let row_target = if row > 0 { row_el.next_element_sibling() } else { row_el.previous_element_sibling() };
-    row_target.and_then(|r| r.first_element_child())
-  };
-  if target.is_some() {
-    let _ = current.class_list().remove_1("focus");
-    focus(target);
-  }
-}
-
-fn focus(element: Option<web_sys::Element>) {
-  if let Some(element) = element {
-    let _ = element.class_list().add_1("focus");
-    element.scroll_into_view();
   }
 }

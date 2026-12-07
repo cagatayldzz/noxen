@@ -19,6 +19,48 @@ pub struct Title {
   #[serde(default)]
   pub vote_average: f32,
   pub media_type: Option<String>,
+  pub release_date: Option<String>,
+  pub first_air_date: Option<String>,
+}
+
+impl Title {
+  /// The release year of a movie or the first air year of a show.
+  pub fn year(&self) -> Option<&str> {
+    let date = self.release_date.as_deref().filter(|d| !d.is_empty()).or(self.first_air_date.as_deref())?;
+    date.get(..4)
+  }
+
+  /// "Film" or "Dizi". `list_path` is the endpoint the title came from, used when TMDB does not say.
+  pub fn kind_label(&self, list_path: &str) -> &'static str {
+    match self.media_type.as_deref() {
+      Some("tv") => "Dizi",
+      Some("movie") => "Film",
+      _ if list_path.starts_with("/tv") => "Dizi",
+      _ => "Film",
+    }
+  }
+
+  /// Movie or show, from TMDB's `media_type` or the endpoint the title came from.
+  pub fn kind(&self, list_path: &str) -> Kind {
+    if self.kind_label(list_path) == "Dizi" {
+      Kind::Tv
+    } else {
+      Kind::Movie
+    }
+  }
+
+  /// The line under a title: "2024 · ★ 8.1 · Film".
+  pub fn meta(&self, list_path: &str) -> String {
+    let mut parts = Vec::new();
+    if let Some(year) = self.year() {
+      parts.push(year.to_string());
+    }
+    if self.vote_average > 0.0 {
+      parts.push(format!("★ {:.1}", self.vote_average));
+    }
+    parts.push(self.kind_label(list_path).to_string());
+    parts.join(" · ")
+  }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -44,10 +86,10 @@ impl Kind {
 
 /// Home screen rows, in display order.
 pub const HOME_ROWS: &[(&str, &str)] = &[
-  ("Trending this week", "/trending/all/week"),
-  ("Popular movies", "/movie/popular"),
-  ("Top rated movies", "/movie/top_rated"),
-  ("Popular shows", "/tv/popular"),
+  ("Bu hafta trend", "/trending/all/week"),
+  ("Popüler filmler", "/movie/popular"),
+  ("En çok oy alan filmler", "/movie/top_rated"),
+  ("Popüler diziler", "/tv/popular"),
 ];
 
 /// Full request URL for an endpoint path from `HOME_ROWS`.
@@ -63,4 +105,110 @@ pub fn image_url(path: &str, size: &str) -> String {
 /// Parses the body of a list endpoint into titles.
 pub fn parse_titles(body: &str) -> Result<Vec<Title>, String> {
   serde_json::from_str::<Page>(body).map(|page| page.results).map_err(|error| error.to_string())
+}
+
+/// Request URL for the detail screen: the title plus its cast in one call.
+pub fn details_url(kind: Kind, id: u64, language: &str) -> String {
+  format!("{API_BASE}/{}/{id}?language={language}&append_to_response=credits,recommendations", kind.as_str())
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+struct Named {
+  name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+struct Recommendations {
+  #[serde(default)]
+  results: Vec<Title>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+struct Credits {
+  #[serde(default)]
+  cast: Vec<Named>,
+}
+
+/// What the detail screen shows about one movie or show.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Details {
+  #[serde(alias = "name")]
+  pub title: String,
+  #[serde(default)]
+  pub tagline: String,
+  #[serde(default)]
+  pub overview: String,
+  #[serde(default)]
+  pub vote_average: f32,
+  pub release_date: Option<String>,
+  pub first_air_date: Option<String>,
+  pub runtime: Option<u32>,
+  #[serde(default)]
+  episode_run_time: Vec<u32>,
+  pub number_of_seasons: Option<u32>,
+  #[serde(default)]
+  genres: Vec<Named>,
+  #[serde(default)]
+  credits: Credits,
+  #[serde(default)]
+  recommendations: Recommendations,
+  pub backdrop_path: Option<String>,
+  pub poster_path: Option<String>,
+}
+
+impl Details {
+  pub fn genres(&self) -> Vec<&str> {
+    self.genres.iter().map(|genre| genre.name.as_str()).collect()
+  }
+
+  /// The first `count` cast members.
+  pub fn cast(&self, count: usize) -> Vec<&str> {
+    self.credits.cast.iter().take(count).map(|person| person.name.as_str()).collect()
+  }
+
+  /// Titles TMDB recommends after this one.
+  pub fn recommendations(&self) -> &[Title] {
+    &self.recommendations.results
+  }
+
+  /// "2024 · ★ 8.1 · 2 sa 15 dk" (or "3 sezon" for shows).
+  pub fn meta(&self) -> String {
+    let mut parts = Vec::new();
+    let date = self.release_date.as_deref().filter(|d| !d.is_empty()).or(self.first_air_date.as_deref());
+    if let Some(year) = date.and_then(|d| d.get(..4)) {
+      parts.push(year.to_string());
+    }
+    if self.vote_average > 0.0 {
+      parts.push(format!("★ {:.1}", self.vote_average));
+    }
+    if let Some(seasons) = self.number_of_seasons {
+      parts.push(format!("{seasons} sezon"));
+    }
+    let minutes = self.runtime.filter(|m| *m > 0).or(self.episode_run_time.first().copied());
+    if let Some(minutes) = minutes {
+      parts.push(if minutes >= 60 { format!("{} sa {} dk", minutes / 60, minutes % 60) } else { format!("{minutes} dk") });
+    }
+    parts.join(" · ")
+  }
+}
+
+/// Parses the body of the details endpoint.
+pub fn parse_details(body: &str) -> Result<Details, String> {
+  serde_json::from_str(body).map_err(|error| error.to_string())
+}
+
+/// Player origin; messages from the player come from here.
+pub const PLAYER_ORIGIN: &str = "https://embed.vidrift.net";
+
+/// Full-screen player URL on vidrift.net (<https://vidrift.net/docs>). Shows start with season 1, episode 1; the
+/// player has its own episode list. `exit=1` adds an Exit button that sends `vidrift:exit`; `uiScale` makes the controls
+/// readable from the sofa. `title` is shown on the loading card.
+pub fn player_url(kind: Kind, id: u64, title: &str) -> String {
+  let path = match kind {
+    Kind::Movie => format!("movie/{id}"),
+    Kind::Tv => format!("tv/{id}/1/1"),
+  };
+  let title: String =
+    title.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+  format!("{PLAYER_ORIGIN}/embed/{path}?title={title}&brand=NOXEN&exit=1&uiScale=1.5")
 }

@@ -1,7 +1,14 @@
 //! Noxen TV app compiled to WebAssembly for Tizen.
 
+mod api;
+mod card;
+mod detail;
+mod focus;
+mod hero;
 mod home;
+mod html;
 mod keys;
+mod player;
 
 use wasm_bindgen::prelude::*;
 
@@ -9,5 +16,6 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 pub fn start() {
   keys::install();
+  player::listen();
   wasm_bindgen_futures::spawn_local(home::render());
 }

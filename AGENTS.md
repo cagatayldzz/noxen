@@ -32,7 +32,7 @@ No `unsafe` (`unsafe_code = "deny"`). Start with `scripts/code-map.sh`; give eac
 - Design for 1920x1080, text readable from 3 m (28px or larger body text).
 - Tizen 8 runs Chromium 108-class web engine: avoid brand-new web APIs.
 - The TMDB token is baked into the build from `TMDB_TOKEN`; never commit it. `.env`, `.env.local`, `*.p12`, `*.pwd` are ignored (the throwaway test certificates in `crates/wgt/tests/fixtures` are the exception).
-- The player URL format of vidrift.net is not yet confirmed; check its documentation before wiring it in.
+- Player: vidrift.net embed in a full-screen iframe (`crates/tv/src/player.rs`, URLs in `noxen_tmdb::player_url`, docs at <https://vidrift.net/docs>). Never add `sandbox` to the iframe; the player's own Exit button sends `vidrift:exit`.
 
 # Icon
 
