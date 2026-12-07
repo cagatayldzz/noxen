@@ -79,18 +79,12 @@ html, body {
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .poster img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.7rem; background: #1b1b24; }
-.poster span {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 2.6rem 0.7rem 0.6rem;
-  font-size: 1.05rem; font-weight: 600; line-height: 1.2;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
-  border-radius: 0 0 0.7rem 0.7rem; opacity: 0; transition: opacity 0.18s ease;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
+/* The title is already big in the banner above, so the card shows only the poster. */
+.poster span { display: none; }
 .poster.focus {
   transform: scale(1.12); z-index: 3;
   box-shadow: 0 0 0 0.22rem #fff, 0 1rem 2.2rem rgba(0, 0, 0, 0.7);
 }
-.poster.focus span { opacity: 1; }
 .ghost {
   aspect-ratio: 2 / 3; border-radius: 0.7rem;
   background: linear-gradient(100deg, #15151d 30%, #1f1f2a 50%, #15151d 70%);
@@ -142,3 +136,10 @@ html, body {
 /* Player: the embed fills the whole screen */
 #player { position: fixed; inset: 0; z-index: 20; background: #000; }
 #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#player-toast {
+  position: absolute; left: 50%; top: 12%; transform: translateX(-50%);
+  padding: 0.7rem 1.8rem; border-radius: 3rem; background: rgba(0, 0, 0, 0.72); color: #fff;
+  font-size: 1.6rem; font-weight: 600; opacity: 0; pointer-events: none;
+}
+#player-toast.show { animation: toast 1.4s ease forwards; }
+@keyframes toast { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }

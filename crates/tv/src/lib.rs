@@ -9,6 +9,7 @@ mod home;
 mod html;
 mod keys;
 mod player;
+mod sound;
 
 use wasm_bindgen::prelude::*;
 

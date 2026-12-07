@@ -56,16 +56,19 @@ pub fn ensure() {
   }
 }
 
-/// Moves focus: `rows` up (-1) or down (+1), `columns` left (-1) or right (+1).
-pub fn step(rows: i32, columns: i32) {
-  let Some(poster) = current() else { return ensure() };
+/// Moves focus: `rows` up (-1) or down (+1), `columns` left (-1) or right (+1). True when focus moved.
+pub fn step(rows: i32, columns: i32) -> bool {
+  let Some(poster) = current() else {
+    ensure();
+    return false;
+  };
   let target = if columns > 0 {
     poster.next_element_sibling()
   } else if columns < 0 {
     poster.previous_element_sibling()
   } else {
-    let Some(row) = poster.parent_element() else { return };
-    let Some(block) = row.parent_element() else { return };
+    let Some(row) = poster.parent_element() else { return false };
+    let Some(block) = row.parent_element() else { return false };
     let mut neighbor = if rows > 0 { block.next_element_sibling() } else { block.previous_element_sibling() };
     // Rows that have no posters yet (still loading, or failed) are skipped.
     let mut found = None;
@@ -80,7 +83,11 @@ pub fn step(rows: i32, columns: i32) {
     }
     found
   };
-  if let Some(target) = target {
-    focus(&target);
+  match target {
+    Some(target) => {
+      focus(&target);
+      true
+    }
+    None => false,
   }
 }

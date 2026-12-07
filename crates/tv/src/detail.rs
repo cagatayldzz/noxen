@@ -205,9 +205,12 @@ fn index_in_row(element: &Element) -> u32 {
   index
 }
 
-/// Moves focus: left/right inside the row, up/down between the buttons and the similar titles.
-pub fn step(rows: i32, columns: i32) {
-  let Some(focused) = current() else { return focus_first() };
+/// Moves focus (true when it moved): left/right inside the row, up/down between the buttons and the similar titles.
+pub fn step(rows: i32, columns: i32) -> bool {
+  let Some(focused) = current() else {
+    focus_first();
+    return false;
+  };
   let target = if columns != 0 {
     if columns > 0 {
       focused.next_element_sibling()
@@ -215,7 +218,7 @@ pub fn step(rows: i32, columns: i32) {
       focused.previous_element_sibling()
     }
   } else {
-    let Some(row) = focused.parent_element() else { return };
+    let Some(row) = focused.parent_element() else { return false };
     let wanted_similar = rows > 0;
     let other = document().and_then(|d| d.get_element_by_id(if wanted_similar { "d-recs" } else { "d-actions" }));
     match other {
@@ -226,8 +229,12 @@ pub fn step(rows: i32, columns: i32) {
       _ => None,
     }
   };
-  if let Some(target) = target {
-    set_focus(&target);
+  match target {
+    Some(target) => {
+      set_focus(&target);
+      true
+    }
+    None => false,
   }
 }
 

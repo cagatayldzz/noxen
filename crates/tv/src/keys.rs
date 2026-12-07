@@ -1,6 +1,9 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
-use crate::{detail, focus, player};
+use crate::{
+  detail, focus, player,
+  sound::{self, Cue},
+};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -24,21 +27,35 @@ pub fn install() {
   let handler = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|event: web_sys::KeyboardEvent| {
     let code = event.key_code();
     if player::is_open() {
-      // The iframe gets the keys itself; only Back (when it reaches us) closes the player.
-      if matches!(code, KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE) {
-        player::close();
-        event.prevent_default();
+      // The remote controls the player: left/right seek, up/down volume, Enter pause, Back close.
+      match code {
+        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => player::close(),
+        KEY_ENTER => player::toggle(),
+        KEY_LEFT => player::skip(-1),
+        KEY_RIGHT => player::skip(1),
+        KEY_UP => player::volume(1),
+        KEY_DOWN => player::volume(-1),
+        _ => return,
       }
+      event.prevent_default();
       return;
     }
     if detail::is_open() {
       match code {
-        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => detail::back(),
-        KEY_ENTER => detail::activate(),
-        KEY_LEFT => detail::step(0, -1),
-        KEY_RIGHT => detail::step(0, 1),
-        KEY_UP => detail::step(-1, 0),
-        KEY_DOWN => detail::step(1, 0),
+        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
+          sound::play(Cue::Back);
+          detail::back();
+        }
+        KEY_ENTER => {
+          sound::play(Cue::Select);
+          detail::activate();
+        }
+        KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN => {
+          let (rows, columns) = direction(code);
+          if detail::step(rows, columns) {
+            sound::play(Cue::Move);
+          }
+        }
         _ => return,
       }
       event.prevent_default();
@@ -48,13 +65,16 @@ pub fn install() {
       KEY_BACK => exit(),
       KEY_ENTER => {
         if let Some(poster) = focus::current() {
+          sound::play(Cue::Select);
           detail::open(&poster);
         }
       }
-      KEY_LEFT => focus::step(0, -1),
-      KEY_RIGHT => focus::step(0, 1),
-      KEY_UP => focus::step(-1, 0),
-      KEY_DOWN => focus::step(1, 0),
+      KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN => {
+        let (rows, columns) = direction(code);
+        if focus::step(rows, columns) {
+          sound::play(Cue::Move);
+        }
+      }
       _ => return,
     }
     // The arrows must not scroll the page by themselves.
@@ -65,6 +85,16 @@ pub fn install() {
   }
   // The listener lives as long as the page.
   handler.forget();
+}
+
+/// (rows, columns) of an arrow key.
+fn direction(code: u32) -> (i32, i32) {
+  match code {
+    KEY_LEFT => (0, -1),
+    KEY_RIGHT => (0, 1),
+    KEY_UP => (-1, 0),
+    _ => (1, 0),
+  }
 }
 
 fn exit() {
