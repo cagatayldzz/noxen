@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage:
-#   scripts/app.sh --dev                  debug build, then launch dist/Noxen.app
+#   scripts/app.sh --wizard                  debug build, then open the setup guide (dist/Noxen.app)
 #   scripts/app.sh [debug|release] --build  build dist/Noxen.app (default: debug)
 #   scripts/app.sh --check                formatting, clippy and tests
 
@@ -9,7 +9,7 @@ set -euo pipefail
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_dir"
 
-usage="Usage: scripts/app.sh --dev | [debug|release] --build | --check"
+usage="Usage: scripts/app.sh --wizard | [debug|release] --build | --check"
 resources="$project_dir/apps/noxen-mac/resources"
 app_dir="$project_dir/dist/Noxen.app"
 
@@ -23,7 +23,7 @@ action=""
 for argument in "$@"; do
   case "$argument" in
     debug | release) configuration="$argument" ;;
-    --dev) action="dev"; configuration="debug" ;;
+    --wizard) action="wizard"; configuration="debug" ;;
     --build) action="build" ;;
     --check) action="check" ;;
     *) fail "$usage" ;;
@@ -50,7 +50,7 @@ build_app() {
 
 case "$action" in
   build) build_app ;;
-  dev) build_app && open "$app_dir" ;;
+  wizard) build_app && open "$app_dir" ;;
   check)
     cargo fmt --all -- --check
     cargo clippy --locked --workspace --all-targets -- -D warnings
