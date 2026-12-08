@@ -26,9 +26,8 @@ pub fn generation() -> u32 {
 pub fn render() {
   let Some(root) = document().and_then(|d| d.get_element_by_id("app")) else { return };
   root.set_inner_html(&format!(
-    "{}<section class=\"hero\"><div class=\"hero-bg\" id=\"hero-bg\"></div><div class=\"hero-shade\"></div>\
-     <div class=\"hero-copy\"><h1 id=\"hero-title\"></h1><div class=\"hero-meta\" id=\"hero-meta\"></div><p id=\"hero-overview\"></p>\
-     <div class=\"hero-cta\"><span class=\"cta-play\">\u{25B6} Aç</span><span class=\"cta-info\">Tamam tuşu</span></div></div></section>\
+    "{}<section class=\"hero\"><div class=\"hero-copy\"><h1 id=\"hero-title\"></h1><div class=\"hero-meta\" id=\"hero-meta\"></div>\
+     <p id=\"hero-overview\"></p></div><div class=\"hero-bg\" id=\"hero-bg\"></div></section>\
      <main class=\"rows\" id=\"rows\"></main>",
     nav::header_html()
   ));

@@ -42,7 +42,7 @@ impl Seed {
       meta: get("meta"),
       overview: get("overview"),
       backdrop: get("backdrop"),
-      poster: card.query_selector("img").ok().flatten().and_then(|img| img.get_attribute("src")),
+      poster: Some(get("poster")).filter(|poster| !poster.is_empty()),
     })
   }
 }

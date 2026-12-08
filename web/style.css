@@ -52,70 +52,48 @@ html, body {
 .tab.active::after { opacity: 1; transform: none; }
 .tab.nav-focus { color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 0.16rem rgba(255, 255, 255, 0.9); }
 
-/* Banner: fixed behind the rows, shows the focused title */
-.hero { position: fixed; inset: 0; z-index: 0; }
-.hero-bg {
-  position: absolute; inset: 0;
-  background-size: cover; background-position: center 20%;
-  opacity: 0; will-change: opacity;
+/* Info band under the header: the focused title in words and a small preview, so the rows keep the screen */
+.hero {
+  position: fixed; top: 6.2rem; left: 0; right: 0; height: 12.4rem; z-index: 1;
+  display: flex; align-items: center; gap: 2.6rem; padding: 0 var(--side);
 }
-/* Opacity only: it runs on the GPU, a scale of the full-screen image does not. */
-.hero-bg.in { animation: fade 0.45s ease forwards; }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-.hero-shade {
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(to right, rgba(10, 10, 15, 0.92) 0%, rgba(10, 10, 15, 0.55) 38%, rgba(10, 10, 15, 0) 70%),
-    linear-gradient(to top, var(--bg) 0%, rgba(10, 10, 15, 0.7) 28%, rgba(10, 10, 15, 0) 60%);
-}
-.hero-copy { position: absolute; left: var(--side); bottom: calc(45vh + 2.5rem); width: 46%; }
+.hero-copy { flex: 1; min-width: 0; }
 .hero-copy h1 {
-  margin: 0 0 1rem; font-size: 3.8rem; line-height: 1.08; font-weight: 800;
-  text-shadow: 0 0.2rem 1.2rem rgba(0, 0, 0, 0.6);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 0 0 0.5rem; font-size: 3rem; line-height: 1.1; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.hero-meta { font-size: 1.35rem; font-weight: 600; color: var(--accent); margin-bottom: 1rem; }
-/* Netflix-style hint under the summary: Enter opens the title */
-.hero-cta { display: flex; align-items: center; gap: 1rem; margin-top: 1.4rem; }
-.hero-cta .cta-play { padding: 0.6rem 2rem; border-radius: 0.6rem; background: #fff; color: #000; font-size: 1.4rem; font-weight: 800; }
-.hero-cta .cta-info { padding: 0.6rem 1.6rem; border-radius: 0.6rem; background: rgba(120, 120, 130, 0.55); font-size: 1.4rem; font-weight: 700; }
+.hero-meta { font-size: 1.4rem; font-weight: 600; color: var(--accent); margin-bottom: 0.6rem; min-height: 1.6rem; }
 .hero-copy p {
-  margin: 0; font-size: 1.4rem; line-height: 1.45; color: var(--muted); max-width: 38rem;
+  margin: 0; font-size: 1.4rem; line-height: 1.4; color: var(--muted);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+.hero-bg {
+  flex: 0 0 22rem; width: 22rem; height: 12.375rem; border-radius: 0.9rem; background: #181821 center / cover;
+  box-shadow: 0 0 0 0.1rem rgba(255, 255, 255, 0.12); opacity: 0; will-change: opacity;
+}
+/* Opacity only: it runs on the GPU. */
+.hero-bg.in { animation: fade 0.35s ease forwards; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Rows: a window at the bottom of the screen that scrolls one row at a time */
+/* Rows: wide cards with the title on them, a little more than two rows on screen */
 .rows {
-  position: fixed; left: 0; right: 0; bottom: 0; top: 55vh; z-index: 2;
-  overflow-y: hidden; padding-bottom: 20vh;
-  scroll-snap-type: none;
+  position: fixed; left: 0; right: 0; bottom: 0; top: 19.4rem; z-index: 2;
+  overflow-y: hidden; padding-bottom: 30vh;
 }
-.row-block { padding: 0 0 0.6rem; contain: layout style; }
-.row-block h2 {
-  margin: 0; padding: 0 var(--side); font-size: 1.7rem; font-weight: 700;
-  text-shadow: 0 0.1rem 0.6rem rgba(0, 0, 0, 0.7);
+.row-block { padding: 0 0 0.4rem; contain: layout style; }
+.row-block h2 { margin: 0; padding: 0 var(--side); font-size: 1.6rem; font-weight: 700; }
+.row { display: flex; gap: 1.2rem; overflow-x: hidden; padding: 1rem var(--side) 1.3rem; }
+.poster, .ghost { flex: 0 0 18rem; }
+.poster { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
+.poster img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.poster span {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1.8rem 0.9rem 0.5rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0)); font-size: 1.3rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.row {
-  display: flex; gap: 1.1rem; overflow-x: hidden;
-  padding: 1.2rem var(--side) 1.6rem;
-}
-.poster, .ghost { flex: 0 0 12rem; }
-.poster {
-  position: relative; border-radius: 0.7rem;
-  transition: transform 0.16s ease-out;
-}
-.poster img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.7rem; background: #1b1b24; }
-/* The title is already big in the banner above, so the card shows only the poster. */
-.poster span { display: none; }
 /* A plain ring and a scale: a blurred shadow repaints a large area on every move and is what makes a TV stutter. */
-.poster.focus {
-  transform: scale(1.14); z-index: 3;
-  box-shadow: 0 0 0 0.24rem #fff;
-}
-.ghost {
-  aspect-ratio: 2 / 3; border-radius: 0.7rem;
-  background: #181821;
-}
+.poster.focus { transform: scale(1.08); z-index: 3; box-shadow: 0 0 0 0.24rem #fff; }
+.ghost { aspect-ratio: 16 / 9; border-radius: 0.8rem; background: #181821; }
 .error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
 
 /* Detail screen: covers the home screen */
@@ -172,8 +150,7 @@ html, body {
 #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 /* Search tab: a pill-shaped box under the header, then the trending titles or the results */
-.searching .hero-copy { display: none; }
-.searching .hero-shade { background: linear-gradient(to bottom, #12121a 0%, var(--bg) 60%); }
+.searching .hero { display: none; }
 .searching .rows { top: 8.4rem; padding-top: 0.6rem; }
 .search-bar {
   display: flex; align-items: center; gap: 1.2rem; margin: 0 var(--side) 1.6rem; padding: 0 2rem; height: 4.6rem;
@@ -217,7 +194,7 @@ html, body {
 .p-stats { display: flex; gap: 2.4rem; margin-top: 0.9rem; }
 .p-stat b { display: block; font-size: 1.9rem; }
 .p-stat span { font-size: 1.05rem; color: var(--muted); }
-.poster.action { flex: 0 0 auto; padding: 0.7rem 2rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.14); font-size: 1.3rem; font-weight: 700; }
+.poster.action { flex: 0 0 auto; overflow: visible; padding: 0.7rem 2rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.14); font-size: 1.3rem; font-weight: 700; }
 .poster.action.focus { background: #fff; color: #000; transform: scale(1.06); box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.5); }
 
 /* Sign-in with a QR code */

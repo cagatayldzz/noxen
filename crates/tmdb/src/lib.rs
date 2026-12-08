@@ -129,7 +129,6 @@ pub const SECTIONS: &[Section] = &[
   Section {
     label: "Anasayfa",
     rows: &[
-      ("Bugün trend", "/trending/all/day"),
       ("Bu hafta trend", "/trending/all/week"),
       ("Şimdi vizyonda", "/movie/now_playing"),
       ("Popüler filmler", "/movie/popular"),
