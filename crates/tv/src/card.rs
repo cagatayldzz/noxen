@@ -6,9 +6,7 @@ use noxen_tmdb::{image_url, Title};
 /// How a card looks.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Style {
-  /// A tall poster with a badge ("YENİ", "EN ÇOK BEĞENİLEN"): the home rows and the search results.
-  Poster,
-  /// A wide (16:9) card with the title and rating under it: the home rows.
+  /// A wide (16:9) card with the title and rating under it: the home rows, the profile lists and the search results.
   Wide,
   /// A small poster on the detail screen.
   Rec,
@@ -32,14 +30,13 @@ pub fn html(title: &Title, list_path: &str, style: Style) -> Option<String> {
   let poster = title.poster_path.as_deref().map(|path| image_url(path, "w342"));
   let wide = title.backdrop_path.as_deref().map(|path| image_url(path, "w300"));
   let (class, image) = match style {
-    Style::Poster => ("poster", poster.clone()?),
     Style::Wide => ("poster wide", wide.or_else(|| poster.clone())?),
     Style::Rec => ("rec", poster.clone()?),
   };
   let preview = title.backdrop_path.as_deref().map(|path| image_url(path, "w1280")).or_else(|| poster.clone()).unwrap_or_default();
   let seen = if store::is_watched(title.kind(list_path), title.id) { "<i class=\"seen\">\u{2713}</i>" } else { "" };
   let tag = match (style, badge(title)) {
-    (Style::Poster | Style::Wide, Some(text)) => format!("<em class=\"badge\">{text}</em>"),
+    (Style::Wide, Some(text)) => format!("<em class=\"badge\">{text}</em>"),
     _ => String::new(),
   };
   let thumb = format!("<img src=\"{image}\" alt=\"\" decoding=\"async\" loading=\"lazy\">{tag}{seen}<span>{}</span>", escape(&title.title));

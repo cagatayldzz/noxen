@@ -96,8 +96,10 @@ fn has_row_above(block: &Element) -> bool {
 
 /// Scrolls the page back to its top (the header and the slider).
 pub fn scroll_top() {
-  if let Some(page) = document().and_then(|d| d.get_element_by_id("page")) {
-    page.set_scroll_top(0);
+  for id in ["page", "results"] {
+    if let Some(element) = document().and_then(|d| d.get_element_by_id(id)) {
+      element.set_scroll_top(0);
+    }
   }
 }
 

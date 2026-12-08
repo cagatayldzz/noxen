@@ -98,19 +98,14 @@ pub fn install() {
       // The keys type into the search box; only the ones that leave it are ours.
       match code {
         KEY_DOWN => {
-          search::blur();
-          if search::focus_results() {
-            sound::play(Cue::Move);
-          }
+          search::leave_input();
+          sound::play(Cue::Move);
         }
         KEY_UP => {
           nav::enter();
           sound::play(Cue::Move);
         }
-        KEY_ENTER => {
-          search::search_now();
-          search::blur();
-        }
+        KEY_ENTER => search::search_now(),
         KEY_BACK | KEY_ESCAPE => {
           nav::enter();
           sound::play(Cue::Back);
@@ -176,6 +171,10 @@ pub fn install() {
         }
         _ => return,
       }
+      event.prevent_default();
+      return;
+    }
+    if nav::active() == nav::SEARCH_TAB && search::handle(code) {
       event.prevent_default();
       return;
     }

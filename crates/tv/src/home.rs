@@ -42,7 +42,7 @@ pub fn render() {
 /// The rows of a tab: the home tab also gets what was watched.
 fn page_rows(tab: usize) -> Vec<(String, String)> {
   if tab == nav::PROFILE_TAB {
-    return profile::rows();
+    return Vec::new();
   }
   let Some(section) = tab.checked_sub(1).and_then(|index| SECTIONS.get(index)) else { return Vec::new() };
   let mut rows: Vec<(String, String)> = section.rows.iter().map(|(label, path)| (label.to_string(), path.to_string())).collect();
@@ -87,6 +87,9 @@ pub fn select(tab: usize) {
     area.set_inner_html(&format!("{top}{blocks}"));
   }
   focus::scroll_top();
+  if tab == nav::PROFILE_TAB {
+    profile::start(generation);
+  }
   // Every row loads on its own, so the first one shows up without waiting for the others.
   for (index, (_, path)) in rows.into_iter().enumerate() {
     wasm_bindgen_futures::spawn_local(fill_row(generation, index, path, tab == nav::PROFILE_TAB));
