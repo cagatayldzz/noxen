@@ -44,17 +44,12 @@ pub fn set_watched(title: Title, on: bool) {
 
 /// The account the Mac connected, carried inside the build (`TMDB_SESSION`).
 const BAKED_SESSION: Option<&str> = option_env!("TMDB_SESSION");
-/// Set when the user signs out on the TV, so the carried account does not sign them back in.
-const SIGNED_OUT_KEY: &str = "noxen.signedout";
 
 /// The signed-in account: the one kept on the TV, otherwise the one the Mac carried in the build.
 pub fn session() -> Option<Session> {
-  let storage = storage()?;
-  if let Some(session) = storage.get_item(SESSION_KEY).ok().flatten().and_then(|text| serde_json::from_str(&text).ok()) {
-    return Some(session);
-  }
-  if storage.get_item(SIGNED_OUT_KEY).ok().flatten().is_some() {
-    return None;
+  let stored = storage().and_then(|storage| storage.get_item(SESSION_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok());
+  if stored.is_some() {
+    return stored;
   }
   BAKED_SESSION.and_then(|text| serde_json::from_str(text).ok())
 }
@@ -62,14 +57,6 @@ pub fn session() -> Option<Session> {
 pub fn save_session(session: &Session) {
   if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(session)) {
     let _ = storage.set_item(SESSION_KEY, &json);
-    let _ = storage.remove_item(SIGNED_OUT_KEY);
-  }
-}
-
-pub fn clear_session() {
-  if let Some(storage) = storage() {
-    let _ = storage.remove_item(SESSION_KEY);
-    let _ = storage.set_item(SIGNED_OUT_KEY, "1");
   }
 }
 
