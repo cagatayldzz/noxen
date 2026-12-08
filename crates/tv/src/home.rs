@@ -2,9 +2,9 @@
 //! as soon as it loads. The search tab is in `search.rs`, the profile card in `profile.rs`.
 
 use crate::{
-  api, card, focus, hero,
+  api, card, focus,
   html::{document, escape},
-  library, nav, profile, search,
+  library, nav, profile, search, slider,
 };
 use noxen_tmdb::{endpoint_url, parse_titles, Title, SECTIONS};
 use std::cell::Cell;
@@ -27,11 +27,13 @@ pub fn generation() -> u32 {
 /// Builds the page frame (header, banner, rows area) and shows the home tab.
 pub fn render() {
   let Some(root) = document().and_then(|d| d.get_element_by_id("app")) else { return };
+  // One scrolling page: the header, the slider and the rows move together, so scrolling down leaves the top behind.
   root.set_inner_html(&format!(
-    "{}<section class=\"hero\"><div class=\"hero-bg\" id=\"hero-bg\"></div><div class=\"hero-shade\"></div>\
+    "<div id=\"page\">{}<section class=\"hero\" id=\"hero\"><div class=\"hero-bg\" id=\"hero-bg\"></div><div class=\"hero-shade\"></div>\
      <div class=\"hero-copy\"><h1 id=\"hero-title\"></h1><div class=\"hero-meta\" id=\"hero-meta\"></div>\
-     <p id=\"hero-overview\"></p><div class=\"hero-cta\"><span class=\"cta-play\">\u{25B6}&nbsp; Aç</span></div></div></section>\
-     <main class=\"rows\" id=\"rows\"></main>",
+     <p id=\"hero-overview\"></p><div class=\"hero-cta\"><span class=\"cta-play\">\u{25B6}&nbsp; Aç</span></div></div>\
+     <div class=\"hero-dots\" id=\"hero-dots\"></div></section>\
+     <main class=\"rows\" id=\"rows\"></main></div>",
     nav::header_html()
   ));
   select(nav::HOME_TAB);
@@ -63,7 +65,7 @@ pub fn select(tab: usize) {
   nav::set_active(tab);
   let generation = GENERATION.get() + 1;
   GENERATION.set(generation);
-  hero::clear();
+  slider::clear();
   focus::reset();
   let Some(document) = document() else { return };
   let full = tab == nav::SEARCH_TAB || tab == nav::PROFILE_TAB;
@@ -88,8 +90,8 @@ pub fn select(tab: usize) {
     .collect();
   if let Some(area) = document.get_element_by_id("rows") {
     area.set_inner_html(&format!("{top}{blocks}"));
-    area.set_scroll_top(0);
   }
+  focus::scroll_top();
   // Every row loads on its own, so the first one shows up without waiting for the others.
   for (index, (_, path)) in rows.into_iter().enumerate() {
     wasm_bindgen_futures::spawn_local(fill_row(generation, index, path, tab == nav::PROFILE_TAB));
@@ -139,14 +141,11 @@ async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool)
         return;
       }
       row.set_inner_html(&cards);
-      if nav::in_header() {
-        // Focus stays in the header; the banner already shows the first title.
-        if hero::is_empty() {
-          if let Some(first) = document.query_selector(".poster:not(.action)").ok().flatten() {
-            hero::show(&first);
-          }
-        }
-      } else {
+      // The slider shows the first row's titles (the week's top ten on the home tab).
+      if index == 0 && !keep_empty {
+        slider::start(&titles, &path);
+      }
+      if !nav::in_header() && !slider::focused() {
         focus::settle();
       }
     }

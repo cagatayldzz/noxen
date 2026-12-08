@@ -151,11 +151,11 @@ fn shell(seed: &Seed) -> String {
      <div class=\"d-body\"><div class=\"d-left\"><div class=\"d-brand\">NOXEN</div><h1>{}</h1>\
      <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>\
      <div class=\"d-button\" data-action=\"watched\"></div><div class=\"d-button\" data-action=\"favorite\"></div>\
-     <div class=\"d-button\" data-action=\"watchlist\"></div><div class=\"d-button\" data-action=\"rate\"></div>\
-     <div class=\"d-button\" data-action=\"back\">\u{2190}&nbsp; Geri</div></div></div>\
+     <div class=\"d-button\" data-action=\"watchlist\"></div><div class=\"d-button\" data-action=\"rate\"></div></div></div>\
      <div class=\"d-info\"><div class=\"d-tagline\" id=\"d-tagline\"></div><div class=\"d-meta\" id=\"d-meta\">{}</div>\
      <p class=\"d-overview\" id=\"d-overview\">{}</p><div class=\"d-genres\" id=\"d-genres\"></div>\
      <div class=\"d-cast\" id=\"d-cast\"></div></div></div>\
+     <div class=\"d-button d-back\" id=\"d-back\" data-action=\"back\">\u{2190}&nbsp; Geri</div>\
      <section class=\"d-similar\" id=\"d-similar\" hidden><h2>İlgili</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section>",
     escape(&seed.backdrop),
     escape(&seed.title),
@@ -262,7 +262,15 @@ pub fn step(rows: i32, columns: i32) -> bool {
     focus_first();
     return false;
   };
-  let target = if columns != 0 {
+  let on_back = focused.id() == "d-back";
+  let target = if on_back {
+    // The Back button sits alone in the top-left corner: only Down leaves it, onto Play.
+    if rows > 0 {
+      document().and_then(|d| d.get_element_by_id("d-actions")).and_then(|actions| actions.first_element_child())
+    } else {
+      None
+    }
+  } else if columns != 0 {
     if columns > 0 {
       focused.next_element_sibling()
     } else {
@@ -271,7 +279,18 @@ pub fn step(rows: i32, columns: i32) -> bool {
   } else {
     let Some(row) = focused.parent_element() else { return false };
     let wanted_similar = rows > 0;
-    let other = document().and_then(|d| d.get_element_by_id(if wanted_similar { "d-recs" } else { "d-actions" }));
+    // Up from the buttons reaches the Back button in the corner.
+    let other = if row.id() == "d-actions" && !wanted_similar {
+      return match document().and_then(|d| d.get_element_by_id("d-back")) {
+        Some(back) => {
+          set_focus(&back);
+          true
+        }
+        None => false,
+      };
+    } else {
+      document().and_then(|d| d.get_element_by_id(if wanted_similar { "d-recs" } else { "d-actions" }))
+    };
     match other {
       Some(other) if other != row => {
         let count = other.child_element_count();

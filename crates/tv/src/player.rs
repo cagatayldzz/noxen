@@ -3,6 +3,7 @@
 use crate::{
   detail,
   html::{document, escape},
+  store,
 };
 use noxen_tmdb::{player_url, Kind, Title, PLAYER_ORIGIN};
 use std::cell::Cell;
@@ -11,11 +12,20 @@ use wasm_bindgen::{prelude::*, JsCast};
 
 const PLAYER: &str = "player";
 const SKIP_SECONDS: f64 = 10.0;
+/// Subtitle size in percent (the player's default is 100; a TV is read from far away).
+const SUBTITLE_SIZE: f64 = 170.0;
+/// Below this many seconds a title is simply started again; within `END_MARGIN` of the end it counts as finished.
+const MIN_RESUME: f64 = 30.0;
+const END_MARGIN: f64 = 90.0;
 
 thread_local! {
   /// The title being played, so it can be marked watched when the player says it ended.
   static PLAYING: RefCell<Option<Title>> = const { RefCell::new(None) };
   static PAUSED: Cell<bool> = const { Cell::new(false) };
+  /// Key of the title being played ("movie:603"), under which its position is kept.
+  static KEY: RefCell<String> = const { RefCell::new(String::new()) };
+  /// True once the subtitle size was sent for this playback.
+  static STYLED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn is_open() -> bool {
@@ -31,6 +41,10 @@ pub fn close() {
 /// Plays a title in the full-screen player.
 pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
   PLAYING.with(|playing| *playing.borrow_mut() = snapshot);
+  let key = format!("{}:{id}", kind.as_str());
+  let resume_at = store::progress(&key).filter(|seconds| *seconds >= MIN_RESUME);
+  KEY.with(|current| *current.borrow_mut() = key);
+  STYLED.set(false);
   let Some(document) = document() else { return };
   let Some(root) = document.get_element_by_id("app") else { return };
   close();
@@ -45,9 +59,14 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
   // The player lists its qualities, audios and subtitles once it has loaded.
   if let Some(frame) = document.query_selector("#player iframe").ok().flatten() {
     let _ = frame.set_attribute("tabindex", "-1");
-    let ask = Closure::<dyn FnMut()>::new(|| {
+    let ask = Closure::<dyn FnMut()>::new(move || {
       keep_focus();
       request_state();
+      if let Some(seconds) = resume_at {
+        // Safe before the video is ready: the player applies it once it is.
+        send("vidrift:resume", &[("currentTime", seconds.into())]);
+        crate::toast::show(&format!("Kaldığın yerden devam: {}", clock(seconds)));
+      }
     });
     let _ = frame.add_event_listener_with_callback("load", ask.as_ref().unchecked_ref());
     ask.forget();
@@ -94,8 +113,22 @@ pub fn listen() {
           PAUSED.set(paused);
         }
         crate::player_menu::update(&event.data());
+        // Big subtitles, once per playback (the player keeps the choice afterwards).
+        if !STYLED.replace(true) {
+          let style = js_sys::Object::new();
+          let _ = js_sys::Reflect::set(&style, &"size".into(), &SUBTITLE_SIZE.into());
+          set("subtitleStyle", style.into());
+        }
+      }
+      Some("vidrift:progress") => {
+        let number = |name: &str| js_sys::Reflect::get(&event.data(), &name.into()).ok().and_then(|value| value.as_f64());
+        if let Some(time) = number("currentTime") {
+          let finished = number("duration").is_some_and(|duration| duration > 0.0 && time > duration - END_MARGIN);
+          KEY.with(|key| store::set_progress(&key.borrow(), if finished || time < MIN_RESUME { None } else { Some(time) }));
+        }
       }
       Some("vidrift:ended") => {
+        KEY.with(|key| store::set_progress(&key.borrow(), None));
         if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
           detail::watched_by_player(title);
         }
@@ -155,4 +188,14 @@ pub fn skip(direction: i32) {
   let seconds = SKIP_SECONDS * f64::from(direction);
   send("vidrift:skip", &[("seconds", seconds.into())]);
   crate::toast::show(&if direction > 0 { format!("+{SKIP_SECONDS:.0} sn  \u{23E9}") } else { format!("\u{23EA}  -{SKIP_SECONDS:.0} sn") });
+}
+
+/// "1 sa 12 dk" or "12 dk" for a position in seconds.
+fn clock(seconds: f64) -> String {
+  let minutes = (seconds / 60.0) as u64;
+  if minutes >= 60 {
+    format!("{} sa {} dk", minutes / 60, minutes % 60)
+  } else {
+    format!("{minutes} dk")
+  }
 }

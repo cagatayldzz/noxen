@@ -14,6 +14,7 @@ mod player;
 mod player_menu;
 mod profile;
 mod search;
+mod slider;
 mod sound;
 mod store;
 mod toast;

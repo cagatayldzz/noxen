@@ -1,31 +1,7 @@
-//! The big banner behind the rows: it shows the backdrop, title and summary of the poster that has focus.
+//! The banner's picture and text: it shows the backdrop, title and summary described by the `data-*` attributes of an element.
 
-use crate::html::{document, sleep};
-use std::cell::Cell;
+use crate::html::document;
 use wasm_bindgen::JsCast;
-
-/// How long focus must rest on a poster before the banner changes: rapid presses skip the banner work.
-const SETTLE_MS: i32 = 140;
-
-thread_local! {
-  static LATEST: Cell<u32> = const { Cell::new(0) };
-}
-
-/// Updates the banner once focus has rested on `poster` (at once when the banner is empty).
-pub fn show_soon(poster: &web_sys::Element) {
-  let token = LATEST.get() + 1;
-  LATEST.set(token);
-  if is_empty() {
-    return show(poster);
-  }
-  let poster = poster.clone();
-  wasm_bindgen_futures::spawn_local(async move {
-    sleep(SETTLE_MS).await;
-    if LATEST.get() == token && poster.is_connected() {
-      show(&poster);
-    }
-  });
-}
 
 fn set_text(id: &str, text: &str) {
   if let Some(element) = document().and_then(|d| d.get_element_by_id(id)) {
@@ -33,10 +9,10 @@ fn set_text(id: &str, text: &str) {
   }
 }
 
-/// Shows the title described by the `data-*` attributes of `poster`.
-pub fn show(poster: &web_sys::Element) {
-  let Some(poster) = poster.dyn_ref::<web_sys::HtmlElement>() else { return };
-  let data = poster.dataset();
+/// Shows the title described by the `data-*` attributes of `source` (`title`, `meta`, `overview`, `backdrop`).
+pub fn show(source: &web_sys::Element) {
+  let Some(source) = source.dyn_ref::<web_sys::HtmlElement>() else { return };
+  let data = source.dataset();
   let get = |name: &str| data.get(name).unwrap_or_default();
   set_text("hero-title", &get("title"));
   set_text("hero-meta", &get("meta"));
@@ -55,14 +31,8 @@ pub fn show(poster: &web_sys::Element) {
   let _ = background.class_list().add_1("in");
 }
 
-/// True while the banner has no title (nothing was shown yet).
-pub fn is_empty() -> bool {
-  document().and_then(|d| d.get_element_by_id("hero-title")).and_then(|e| e.text_content()).unwrap_or_default().is_empty()
-}
-
 /// Empties the banner, for a new tab.
 pub fn clear() {
-  LATEST.set(LATEST.get() + 1);
   for id in ["hero-title", "hero-meta", "hero-overview"] {
     set_text(id, "");
   }

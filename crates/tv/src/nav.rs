@@ -3,7 +3,7 @@
 use crate::{
   focus, home,
   html::{document, escape},
-  search,
+  search, slider,
 };
 use noxen_tmdb::SECTIONS;
 use std::cell::Cell;
@@ -77,6 +77,8 @@ fn mark(tab: Option<usize>) {
 /// Moves focus up into the header, onto the tab that is shown.
 pub fn enter() {
   focus::clear();
+  slider::blur();
+  focus::scroll_top();
   search::blur();
   mark(Some(ACTIVE.get()));
 }
@@ -97,6 +99,8 @@ pub fn leave_down() {
   mark(None);
   if ACTIVE.get() == SEARCH_TAB {
     search::focus_input();
+  } else if slider::active() {
+    slider::focus();
   } else {
     focus::ensure();
   }

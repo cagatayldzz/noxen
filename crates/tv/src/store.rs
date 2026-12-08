@@ -1,4 +1,4 @@
-//! What the TV remembers between runs (browser local storage): the watched list and the TMDB account.
+//! What the TV remembers between runs (browser local storage): the watched list, where each title was left, and the TMDB account.
 
 use noxen_tmdb::{contains_mark, marks_json, parse_marks, set_mark, Kind, Session, Title};
 use std::cell::RefCell;
@@ -70,5 +70,28 @@ pub fn clear_session() {
   if let Some(storage) = storage() {
     let _ = storage.remove_item(SESSION_KEY);
     let _ = storage.set_item(SIGNED_OUT_KEY, "1");
+  }
+}
+
+const PROGRESS_KEY: &str = "noxen.progress";
+
+fn progress_map() -> serde_json::Map<String, serde_json::Value> {
+  storage().and_then(|s| s.get_item(PROGRESS_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+/// Where a title was left, in seconds (`key` is like "movie:603").
+pub fn progress(key: &str) -> Option<f64> {
+  progress_map().get(key).and_then(|value| value.as_f64())
+}
+
+/// Remembers where a title was left; `None` forgets it (watched to the end).
+pub fn set_progress(key: &str, seconds: Option<f64>) {
+  let mut map = progress_map();
+  match seconds {
+    Some(seconds) => map.insert(key.to_string(), serde_json::json!(seconds.round())),
+    None => map.remove(key),
+  };
+  if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(&map)) {
+    let _ = storage.set_item(PROGRESS_KEY, &json);
   }
 }

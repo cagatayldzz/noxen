@@ -1,6 +1,6 @@
 //! Focus on posters: which one is focused, moving between rows and columns, and keeping it on screen.
 
-use crate::{hero, html::document};
+use crate::html::document;
 use std::cell::Cell;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
@@ -59,7 +59,6 @@ pub fn focus(poster: &Element) {
     let _ = old.class_list().remove_1(FOCUS);
   }
   let _ = poster.class_list().add_1(FOCUS);
-  hero::show_soon(poster);
   let smooth = |block, inline| {
     let options = ScrollIntoViewOptions::new();
     options.set_behavior(ScrollBehavior::Smooth);
@@ -74,7 +73,31 @@ pub fn focus(poster: &Element) {
   instant.set_inline(ScrollLogicalPosition::Center);
   poster.scroll_into_view_with_scroll_into_view_options(&instant);
   if let Some(block) = poster.parent_element().and_then(|row| row.parent_element()) {
-    block.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Start, ScrollLogicalPosition::Nearest));
+    // The first row shows the page from the top (the slider above it); the others glide to the middle of the screen.
+    if !has_row_above(&block) {
+      scroll_top();
+    } else {
+      block.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Center, ScrollLogicalPosition::Nearest));
+    }
+  }
+}
+
+/// True when a row block comes before `block` (what sits above the first row, like the slider or the profile card, is not one).
+fn has_row_above(block: &Element) -> bool {
+  let mut sibling = block.previous_element_sibling();
+  while let Some(element) = sibling {
+    if element.class_list().contains("row-block") {
+      return true;
+    }
+    sibling = element.previous_element_sibling();
+  }
+  false
+}
+
+/// Scrolls the page back to its top (the header and the slider).
+pub fn scroll_top() {
+  if let Some(page) = document().and_then(|d| d.get_element_by_id("page")) {
+    page.set_scroll_top(0);
   }
 }
 

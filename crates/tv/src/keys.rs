@@ -1,7 +1,7 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
 use crate::{
-  detail, focus, home, nav, player, player_menu, profile, search,
+  detail, focus, home, nav, player, player_menu, profile, search, slider,
   sound::{self, Cue},
 };
 use wasm_bindgen::prelude::*;
@@ -120,6 +120,34 @@ pub fn install() {
       event.prevent_default();
       return;
     }
+    if slider::focused() {
+      match code {
+        KEY_LEFT | KEY_RIGHT => {
+          slider::step(direction(code).1, true);
+          sound::play(Cue::Move);
+        }
+        KEY_UP => {
+          nav::enter();
+          sound::play(Cue::Move);
+        }
+        KEY_DOWN => {
+          slider::blur();
+          focus::ensure();
+          sound::play(Cue::Move);
+        }
+        KEY_ENTER => {
+          sound::play(Cue::Select);
+          slider::open();
+        }
+        KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
+          sound::play(Cue::Back);
+          nav::enter();
+        }
+        _ => return,
+      }
+      event.prevent_default();
+      return;
+    }
     if nav::in_header() {
       match code {
         KEY_LEFT | KEY_RIGHT => {
@@ -173,6 +201,9 @@ pub fn install() {
           // Above the first row: the search box on the search tab, otherwise the header.
           if nav::active() == nav::SEARCH_TAB {
             search::focus_input();
+          } else if slider::active() {
+            focus::clear();
+            slider::focus();
           } else {
             nav::enter();
           }

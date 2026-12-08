@@ -20,11 +20,8 @@ html, body {
 .splash { display: grid; place-items: center; height: 100%; font-size: 6rem; font-weight: 800; letter-spacing: 0.5rem; }
 
 /* Top bar: logo and tabs on the bare background, the shown tab underlined, Profil at the right edge */
-.top {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 5; height: 5.4rem;
-  display: flex; align-items: center; gap: 3rem; padding: 0 var(--side);
-  background: linear-gradient(to bottom, rgba(10, 10, 15, 0.95), rgba(10, 10, 15, 0));
-}
+#page { position: fixed; inset: 0; overflow-y: hidden; }
+.top { position: relative; z-index: 5; height: 5.4rem; display: flex; align-items: center; gap: 3rem; padding: 0 var(--side); }
 .logo { display: flex; align-items: center; gap: 0.8rem; }
 .logo-mark {
   display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 0.6rem;
@@ -45,10 +42,11 @@ html, body {
 .tab.nav-focus::after { display: none; }
 
 /* Hero: a rounded feature card under the bar, the focused title's backdrop on the right */
-.hero {
-  position: fixed; z-index: 0; left: var(--side); right: var(--side); top: 5.6rem; height: 23rem;
-  border-radius: 1.6rem; overflow: hidden; background: #12141c;
-}
+.hero { position: relative; margin: 0 var(--side) 0.8rem; height: 23rem; border-radius: 1.6rem; overflow: hidden; background: #12141c; }
+.hero.hero-focus { box-shadow: 0 0 0 0.24rem #fff; }
+.hero-dots { position: absolute; right: 2rem; bottom: 1.4rem; display: flex; gap: 0.5rem; }
+.hero-dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: rgba(255, 255, 255, 0.4); }
+.hero-dots i.on { width: 1.8rem; border-radius: 0.3rem; background: #fff; }
 .hero-bg { position: absolute; inset: 0; background: #12141c center 25% / cover; opacity: 0; will-change: opacity; }
 /* Opacity only: it runs on the GPU. */
 .hero-bg.in { animation: fade 0.4s ease forwards; }
@@ -73,7 +71,7 @@ html, body {
 .hero-cta .cta-play { display: inline-block; padding: 0.55rem 2.2rem; border-radius: 0.7rem; background: #fff; color: #000; font-size: 1.4rem; font-weight: 800; }
 
 /* Rows: landscape cards with the title and rating under them */
-.rows { position: fixed; left: 0; right: 0; bottom: 0; top: 29.6rem; z-index: 2; overflow-y: hidden; padding-bottom: 30vh; background: var(--bg); }
+.rows { padding-bottom: 30vh; }
 .row-block { padding: 0 0 0.4rem; contain: layout style; }
 .row-block h2 { margin: 0; padding: 0.4rem var(--side) 0; font-size: 1.6rem; font-weight: 700; }
 .row { display: flex; gap: 1.3rem; overflow-x: hidden; padding: 0.9rem var(--side) 1.1rem; }
@@ -91,12 +89,14 @@ html, body {
 /* A plain ring and a scale: a blurred shadow repaints a large area on every move and is what makes a TV stutter. */
 .poster.focus { transform: scale(1.08); z-index: 3; box-shadow: 0 0 0 0.24rem #fff; }
 /* Landscape card: the picture is the rounded part, the caption sits under it */
-.poster.wide { flex: 0 0 17rem; overflow: visible; background: none; border-radius: 0; }
+.poster.wide { flex: 0 0 17rem; width: 17rem; min-width: 0; overflow: visible; background: none; border-radius: 0; }
 .poster.wide.focus { transform: none; box-shadow: none; }
 .thumb { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
-.thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Every landscape picture has the same box, whatever the image's own shape */
+.poster.wide .thumb { width: 17rem; height: 9.56rem; }
 .poster.wide.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
-.cap { padding: 0.5rem 0.2rem 0; }
+.cap { padding: 0.5rem 0.2rem 0; overflow: hidden; }
 .cap b { display: block; font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cap i { display: block; font-size: 1.05rem; font-style: normal; color: var(--muted); }
 .poster.wide.focus .cap b { color: #fff; }
@@ -107,7 +107,7 @@ html, body {
   flex: 0 0 6.6rem; margin-right: -0.8rem; text-align: right; font-size: 9rem; line-height: 0.8; font-weight: 800; letter-spacing: -0.4rem;
   color: #0a0a0f; -webkit-text-stroke: 0.2rem #8b90a0;
 }
-.poster.ranked .thumb { flex: 0 0 18.2rem; }
+.poster.ranked .thumb { flex: 0 0 18.2rem; width: 18.2rem; height: 10.24rem; }
 .poster.ranked.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
 .error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
 
@@ -122,10 +122,10 @@ html, body {
     linear-gradient(to top, var(--bg) 0%, rgba(10, 10, 15, 0.7) 30%, rgba(10, 10, 15, 0) 60%);
 }
 .d-body { position: absolute; left: 0; right: 0; top: 0; bottom: 36vh; display: flex; align-items: flex-end; gap: 3.4rem; padding: 0 var(--side) 1.4rem calc(var(--side) + 1.2rem); }
-.d-left { flex: 0 0 38rem; }
+.d-left { flex: 0 0 40rem; }
 .d-brand { margin-bottom: 1rem; font-size: 1.3rem; font-weight: 700; letter-spacing: 0.34rem; color: var(--accent); }
 .d-left h1 { margin: 0 0 1.8rem; font-size: 4.2rem; line-height: 1.05; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.d-info { flex: 1; min-width: 0; max-width: 50rem; padding-bottom: 0.4rem; }
+.d-info { flex: 1; min-width: 0; max-width: 48rem; margin-left: 1rem; padding: 0.4rem 0 0.4rem 2.4rem; border-left: 0.14rem solid rgba(255, 255, 255, 0.22); }
 .d-tagline { min-height: 1.4rem; margin-bottom: 0.5rem; font-size: 1.3rem; font-style: italic; color: var(--muted); }
 .d-meta { font-size: 1.45rem; font-weight: 700; color: #4ade80; margin-bottom: 0.9rem; }
 .d-overview { margin: 0 0 1rem; font-size: 1.45rem; line-height: 1.45; color: #e2e4ec; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -134,9 +134,9 @@ html, body {
 .d-cast { font-size: 1.2rem; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .d-cast b { color: var(--text); }
 /* Buttons: a wide white Play, the rest as a row of small pills under it */
-.d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+.d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
 .d-button {
-  padding: 0.55rem 1.3rem; border-radius: 0.7rem; font-size: 1.2rem; font-weight: 700; white-space: nowrap;
+  box-sizing: border-box; padding: 0.5rem 1rem; border-radius: 0.7rem; font-size: 1.2rem; font-weight: 700; white-space: nowrap;
   background: rgba(255, 255, 255, 0.16); color: var(--text); transition: background 0.12s ease, color 0.12s ease;
 }
 .d-button.primary { flex: 0 0 100%; padding: 0.9rem 2rem; text-align: center; font-size: 1.7rem; font-weight: 800; background: #fff; color: #000; }
@@ -146,6 +146,9 @@ html, body {
 .d-button[data-action="favorite"].on { color: #ff6b81; }
 .d-button[data-action="watched"].on { color: #4ade80; }
 .d-button.d-focus.on { color: #000; }
+
+/* Back: alone in the top-left corner */
+.d-back { position: absolute; top: 1.8rem; left: calc(var(--side) + 1.2rem); z-index: 2; padding: 0.6rem 1.6rem; font-size: 1.3rem; }
 
 /* "İlgili" along the bottom */
 .d-similar { position: absolute; left: 0; right: 0; bottom: 0; height: 36vh; overflow: hidden; }
@@ -174,7 +177,7 @@ html, body {
 
 /* Search tab: a pill-shaped box under the header, then the trending titles or the results */
 .searching .hero { display: none; }
-.searching .rows { top: 7.4rem; padding-top: 0.6rem; }
+.searching .rows { padding-top: 0.6rem; }
 .searching .ghost { aspect-ratio: 2 / 3; flex-basis: 12rem; }
 .searching .poster span {
   display: block; position: absolute; left: 0; right: 0; bottom: 0; padding: 2rem 0.8rem 0.5rem; font-size: 1.25rem; font-weight: 600;
