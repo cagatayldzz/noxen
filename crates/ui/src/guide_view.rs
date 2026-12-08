@@ -111,7 +111,14 @@ impl Workspace {
             .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
             .child(div().text_size(FONT_SIZE_SM).text_color(status_color).child(status)),
         )
-        .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(detail))
+        // One line per `\n`, so numbered steps are listed under each other.
+        .child(
+          v_flex()
+            .gap_1()
+            .text_size(FONT_SIZE_SM)
+            .text_color(c.text_secondary)
+            .children(detail.split('\n').map(|line| div().child(line.to_string()))),
+        )
         .child(h_flex().child(self.step_actions(step.id, cx))),
     )
   }

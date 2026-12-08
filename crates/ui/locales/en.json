@@ -50,7 +50,7 @@
   "step_token_title": "Add your TMDB token",
   "step_token_detail": "themoviedb.org > Settings > API > copy the \"API Read Access Token\" and put it in the project's .env.local file as TMDB_TOKEN=... (or paste it below and save). It stays on this Mac.",
   "step_developer_title": "Turn on Developer Mode on the TV",
-  "step_developer_detail": "1. This Mac's address: {}. 2. On the TV open Apps, press 1 2 3 4 5 on the remote, switch Developer Mode on, type that address into the Host PC IP box, then turn the TV off and on. 3. Press the button: Noxen searches your network for the TV and fills in its address at the top. If it finds nothing, read it on the TV (Settings > All Settings > Connection > Network > Network Status > IP Settings; menu names vary by model) and type it at the top.",
+  "step_developer_detail": "1. This Mac's address: {}\n2. On the TV open Apps, press 1 2 3 4 5 on the remote and switch Developer Mode on.\n3. Type the Mac's address into the Host PC IP box, then turn the TV off and on.\n4. Press \"Find the TV\": Noxen searches your network and fills in the TV's address at the top.\nIf it finds nothing, read the address on the TV (Settings > All Settings > Connection > Network > Network Status > IP Settings; menu names vary by model) and type it at the top.",
   "step_connect_title": "Connect to the TV",
   "step_connect_detail": "Press Connect. The TV must be on the same network.",
   "step_deploy_title": "Deploy Noxen",

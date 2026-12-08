@@ -50,7 +50,7 @@
   "step_token_title": "TMDB token'ını ekle",
   "step_token_detail": "themoviedb.org > Settings > API > \"API Read Access Token\"ı kopyala ve projedeki .env.local dosyasına TMDB_TOKEN=... olarak yaz (ya da aşağıya yapıştırıp kaydet). Bu Mac'te kalır.",
   "step_developer_title": "TV'de Geliştirici Modu'nu aç",
-  "step_developer_detail": "1. Bu Mac'in adresi: {}. 2. TV'de Uygulamalar'ı aç, kumandada 1 2 3 4 5 tuşlarına bas, Geliştirici Modu'nu aç, Host PC IP kutusuna bu adresi yaz, sonra TV'yi kapatıp aç. 3. Düğmeye bas: Noxen ağında TV'yi arar ve adresini üstteki alana yazar. Bulamazsa TV'den oku (Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Ağ Durumu > IP Ayarları; menü adları modele göre değişebilir) ve üstteki alana yaz.",
+  "step_developer_detail": "1. Bu Mac'in adresi: {}\n2. TV'de Uygulamalar'ı aç, kumandada 1 2 3 4 5 tuşlarına bas ve Geliştirici Modu'nu aç.\n3. Host PC IP kutusuna Mac'in adresini yaz, sonra TV'yi kapatıp aç.\n4. \"TV'yi bul\"a bas: Noxen ağında TV'yi arar ve adresini üstteki alana yazar.\nBulamazsa adresi TV'den oku (Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Ağ Durumu > IP Ayarları; menü adları modele göre değişebilir) ve üstteki alana yaz.",
   "step_connect_title": "TV'ye bağlan",
   "step_connect_detail": "Bağlan'a bas. TV aynı ağda olmalı.",
   "step_deploy_title": "Noxen'i yükle",

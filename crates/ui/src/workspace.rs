@@ -12,7 +12,6 @@ use gpui_kit::{
     input::{Input, InputState},
     notification::Notification,
     select::{SelectEvent, SelectState},
-    tag::Tag,
     v_flex, ActiveTheme as _, IndexPath, Sizable as _, TitleBar, WindowExt as _,
   },
   *,
@@ -23,6 +22,9 @@ use noxen_tizen::{guide, jobs::Job, settings};
 use std::path::PathBuf;
 
 const HISTORY_LIMIT: usize = 200;
+
+/// Marks the "working…" toast, so it can be taken away when the work is done.
+struct Progress;
 
 /// What the main area shows.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -151,12 +153,19 @@ impl Workspace {
       return;
     }
     self.running = Some(job.name());
+    let working = trf(self.language(), "running", &[&tr(self.language(), job.name())]);
+    // Deferred: a click handler is already inside the window's update.
+    let window = self.window;
+    cx.defer(move |cx| {
+      cx.update_window(window, |_, window, cx| window.push_notification(Notification::info(working).id::<Progress>().autohide(false), cx)).ok();
+    });
     let root = self.root.clone();
     self.task = Some(cx.spawn(async move |this, cx| {
       let entry = cx.background_spawn(async move { job.run_recorded(&root, &data_dir()) }).await;
       this
         .update(cx, |this, cx| {
           this.running = None;
+          cx.update_window(this.window, |_, window, cx| window.remove_notification::<Progress>(cx)).ok();
           // The guide has no output pane, so the result is told in a toast: the last line says what went wrong.
           let line = entry.output.lines().rev().find(|line| !line.trim().is_empty()).unwrap_or_default().chars().take(140).collect::<String>();
           let note = if entry.ok { Notification::success(line) } else { Notification::error(line) };
@@ -185,12 +194,13 @@ impl Workspace {
     }
     self.finding = true;
     let l = self.language();
-    window.push_notification(Notification::info(tr(l, "findingTv")), cx);
+    window.push_notification(Notification::info(tr(l, "findingTv")).id::<Progress>().autohide(false), cx);
     self.task_find = Some(cx.spawn_in(window, async move |this, cx| {
       let found = cx.background_spawn(async { noxen_sdb::discover::find_tvs() }).await;
       this
         .update_in(cx, |this, window, cx| {
           this.finding = false;
+          window.remove_notification::<Progress>(cx);
           match found.first() {
             Some(ip) => {
               this.tv_ip.update(cx, |input, cx| input.set_value(ip.to_string(), window, cx));
@@ -224,7 +234,6 @@ impl Workspace {
 
   fn title_band(&self, cx: &mut Context<Self>) -> impl IntoElement {
     let c = colors(cx);
-    let l = self.language();
     TitleBar::new()
       .h(TITLE_BAR_HEIGHT)
       .pl(px(96.))
@@ -232,16 +241,7 @@ impl Workspace {
       .border_b_1()
       .border_color(c.border)
       .child(div().font_weight(FontWeight::SEMIBOLD).child("Noxen"))
-      .child(
-        h_flex()
-          .flex_1()
-          .justify_end()
-          .gap_2()
-          .pr_3()
-          .items_center()
-          .children(self.running.map(|name| Tag::info().child(trf(l, "running", &[&tr(l, name)]))))
-          .child(div().w_56().child(Input::new(&self.tv_ip).small())),
-      )
+      .child(h_flex().flex_1().justify_end().gap_2().pr_3().items_center().child(div().w_56().child(Input::new(&self.tv_ip).small())))
   }
 }
 
