@@ -13,13 +13,15 @@ const NAV_FOCUS: &str = "nav-focus";
 /// Tab 0 is the search; tab `n` shows `SECTIONS[n - 1]`.
 pub const SEARCH_TAB: usize = 0;
 pub const HOME_TAB: usize = 1;
+/// The last tab, after the sections.
+pub const PROFILE_TAB: usize = SECTIONS.len() + 1;
 
 thread_local! {
   static ACTIVE: Cell<usize> = const { Cell::new(HOME_TAB) };
 }
 
 fn labels() -> Vec<&'static str> {
-  std::iter::once("Ara").chain(SECTIONS.iter().map(|section| section.label)).collect()
+  std::iter::once("Ara").chain(SECTIONS.iter().map(|section| section.label)).chain(std::iter::once("Profil")).collect()
 }
 
 /// Magnifier icon for the search tab (the tab has no text).

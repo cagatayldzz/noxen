@@ -2,13 +2,12 @@
 
 use crate::{
   api, card, focus,
-  html::{document, escape},
+  html::{document, escape, sleep},
   nav,
 };
 use noxen_tmdb::{parse_titles, search_url};
 use std::cell::Cell;
 use wasm_bindgen::{prelude::*, JsCast};
-use wasm_bindgen_futures::JsFuture;
 
 const INPUT: &str = "q";
 const PER_ROW: usize = 8;
@@ -102,15 +101,6 @@ pub fn install() {
     let _ = document.add_event_listener_with_callback("input", handler.as_ref().unchecked_ref());
   }
   handler.forget();
-}
-
-async fn sleep(milliseconds: i32) {
-  let promise = js_sys::Promise::new(&mut |resolve, _| {
-    if let Some(window) = web_sys::window() {
-      let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, milliseconds);
-    }
-  });
-  let _ = JsFuture::from(promise).await;
 }
 
 async fn run(generation: u32, query: String) {

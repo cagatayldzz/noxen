@@ -1,6 +1,7 @@
 //! Focus on posters: which one is focused, moving between rows and columns, and keeping it on screen.
 
 use crate::{hero, html::document};
+use wasm_bindgen::JsCast;
 use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
 
 const FOCUS: &str = "focus";
@@ -19,12 +20,14 @@ fn index_in_row(poster: &Element) -> u32 {
   index
 }
 
+/// The poster at `index` of a row (the last one when the row is shorter). Rows still loading have none.
 fn poster_at(row: &Element, index: u32) -> Option<Element> {
-  let count = row.child_element_count();
+  let posters = row.query_selector_all(".poster").ok()?;
+  let count = posters.length();
   if count == 0 {
     return None;
   }
-  row.children().item(index.min(count - 1))
+  posters.item(index.min(count - 1))?.dyn_into().ok()
 }
 
 /// Puts focus on `poster`: marks it, updates the banner and scrolls its row and the rows column.

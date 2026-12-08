@@ -1,10 +1,10 @@
-//! The tabs' pages: the banner and one poster row per TMDB list of the chosen section, each row filled as soon as it
-//! loads. The search tab is in `search.rs`.
+//! The tabs' pages: the banner and one poster row per TMDB list (or account list) of the chosen page, each row filled
+//! as soon as it loads. The search tab is in `search.rs`, the profile card in `profile.rs`.
 
 use crate::{
   api, card, focus, hero,
   html::{document, escape},
-  nav, search,
+  library, nav, profile, search,
 };
 use noxen_tmdb::{endpoint_url, parse_titles, Title, SECTIONS};
 use std::cell::Cell;
@@ -14,6 +14,10 @@ const SKELETONS: usize = 9;
 thread_local! {
   /// Bumped on every tab change, so rows still loading for the old tab are dropped.
   static GENERATION: Cell<u32> = const { Cell::new(0) };
+}
+
+pub fn generation() -> u32 {
+  GENERATION.get()
 }
 
 /// Builds the page frame (header, banner, rows area) and shows the home tab.
@@ -29,48 +33,91 @@ pub fn render() {
   select(nav::HOME_TAB);
 }
 
-/// Shows a tab: 0 is the search, `n` is `SECTIONS[n - 1]`.
+/// The rows of a tab: personal rows first on the home tab (the account's lists and what was watched).
+fn page_rows(tab: usize) -> Vec<(String, String)> {
+  if tab == nav::PROFILE_TAB {
+    return profile::rows();
+  }
+  let Some(section) = tab.checked_sub(1).and_then(|index| SECTIONS.get(index)) else { return Vec::new() };
+  let mut rows = Vec::new();
+  if tab == nav::HOME_TAB {
+    if crate::store::session().is_some() {
+      rows.push(("İzleme listem".to_string(), library::WATCHLIST.to_string()));
+      rows.push(("Favorilerim".to_string(), library::FAVORITES.to_string()));
+    }
+    rows.push(("İzlediklerim".to_string(), library::WATCHED.to_string()));
+  }
+  rows.extend(section.rows.iter().map(|(label, path)| (label.to_string(), path.to_string())));
+  rows
+}
+
+/// Shows a tab: 0 is the search, then the sections, the last one is the profile.
 pub fn select(tab: usize) {
   nav::set_active(tab);
   let generation = GENERATION.get() + 1;
   GENERATION.set(generation);
   hero::clear();
   let Some(document) = document() else { return };
+  let full = tab == nav::SEARCH_TAB || tab == nav::PROFILE_TAB;
   if let Some(app) = document.get_element_by_id("app") {
-    let _ = app.class_list().toggle_with_force("searching", tab == nav::SEARCH_TAB);
+    let _ = app.class_list().toggle_with_force("searching", full);
   }
-  let Some(section) = tab.checked_sub(1).and_then(|index| SECTIONS.get(index)) else { return search::show() };
-  let rows: String = section
-    .rows
+  if tab == nav::SEARCH_TAB {
+    return search::show();
+  }
+  let rows = page_rows(tab);
+  let top = if tab == nav::PROFILE_TAB { profile::top_html() } else { String::new() };
+  let blocks: String = rows
     .iter()
     .enumerate()
     .map(|(index, (label, _))| {
       let ghosts = "<div class=\"ghost\"></div>".repeat(SKELETONS);
-      format!("<section class=\"row-block\"><h2>{}</h2><div class=\"row\" id=\"row-{index}\">{ghosts}</div></section>", escape(label))
+      format!(
+        "<section class=\"row-block\" id=\"block-{index}\"><h2>{}</h2><div class=\"row\" id=\"row-{index}\">{ghosts}</div></section>",
+        escape(label)
+      )
     })
     .collect();
   if let Some(area) = document.get_element_by_id("rows") {
-    area.set_inner_html(&rows);
+    area.set_inner_html(&format!("{top}{blocks}"));
   }
   // Every row loads on its own, so the first one shows up without waiting for the others.
-  for (index, (_, path)) in section.rows.iter().enumerate() {
-    wasm_bindgen_futures::spawn_local(fill_row(generation, index, path));
+  for (index, (_, path)) in rows.into_iter().enumerate() {
+    wasm_bindgen_futures::spawn_local(fill_row(generation, index, path, tab == nav::PROFILE_TAB));
   }
 }
 
-async fn fill_row(generation: u32, index: usize, path: &'static str) {
-  let result = fetch_titles(path).await;
+async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool) {
+  let result = if path.starts_with('@') {
+    library::load(&path).await.map(|(titles, total)| {
+      profile::set_stat(&path, total);
+      titles
+    })
+  } else {
+    fetch_titles(&path).await
+  };
   if GENERATION.get() != generation {
     return;
   }
-  let Some(row) = document().and_then(|d| d.get_element_by_id(&format!("row-{index}"))) else { return };
+  let Some(document) = document() else { return };
+  let Some(row) = document.get_element_by_id(&format!("row-{index}")) else { return };
   match result {
     Ok(titles) => {
-      row.set_inner_html(&titles.iter().filter_map(|title| card::html(title, path, "poster")).collect::<String>());
+      let cards: String = titles.iter().filter_map(|title| card::html(title, &path, "poster")).collect();
+      if cards.is_empty() && path.starts_with('@') {
+        // An empty personal row is hidden on the home tab and explained on the profile.
+        if keep_empty {
+          row.set_inner_html("<p class=\"hint\">Henüz bir şey yok.</p>");
+        } else if let Some(block) = document.get_element_by_id(&format!("block-{index}")) {
+          block.remove();
+        }
+        return;
+      }
+      row.set_inner_html(&cards);
       if nav::in_header() {
         // Focus stays in the header; the banner already shows the first title.
         if hero::is_empty() {
-          if let Some(first) = document().and_then(|d| d.query_selector(".poster").ok().flatten()) {
+          if let Some(first) = document.query_selector(".poster:not(.action)").ok().flatten() {
             hero::show(&first);
           }
         }

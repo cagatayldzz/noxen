@@ -156,13 +156,6 @@ html, body {
 /* Player: the embed fills the whole screen */
 #player { position: fixed; inset: 0; z-index: 20; background: #000; }
 #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-#player-toast {
-  position: absolute; left: 50%; top: 12%; transform: translateX(-50%);
-  padding: 0.7rem 1.8rem; border-radius: 3rem; background: rgba(0, 0, 0, 0.72); color: #fff;
-  font-size: 1.6rem; font-weight: 600; opacity: 0; pointer-events: none;
-}
-#player-toast.show { animation: toast 1.4s ease forwards; }
-@keyframes toast { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Search tab: the whole screen is the box and the results */
 .searching .hero-copy { display: none; }
@@ -173,3 +166,44 @@ html, body {
 .search-icon { display: grid; color: var(--muted); }
 .search-bar input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.8rem; }
 .hint { margin: 1rem var(--side); font-size: 1.3rem; color: var(--muted); }
+
+/* Messages */
+#toast {
+  position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 40;
+  padding: 0.7rem 1.8rem; border-radius: 3rem; background: rgba(0, 0, 0, 0.78); color: #fff;
+  font-size: 1.5rem; font-weight: 600; opacity: 0; pointer-events: none; white-space: nowrap;
+}
+#toast.show { animation: toast 2s ease forwards; }
+@keyframes toast { 0% { opacity: 0; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Watched badge on posters */
+.seen { position: absolute; top: 0.5rem; right: 0.5rem; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; background: rgba(34, 197, 94, 0.95); color: #fff; font-size: 1.05rem; font-style: normal; font-weight: 800; box-shadow: 0 0.1rem 0.5rem rgba(0, 0, 0, 0.6); }
+
+/* Detail buttons that hold a state */
+.d-actions { flex-wrap: wrap; row-gap: 0.7rem; }
+.d-button { padding: 0.6rem 1.4rem; font-size: 1.2rem; white-space: nowrap; }
+.d-button.on { color: #ffd166; }
+.d-button[data-action="favorite"].on { color: #ff6b81; }
+.d-button[data-action="watched"].on { color: #4ade80; }
+.d-button.d-focus.on { color: #000; }
+
+/* Profile page */
+.p-card { display: flex; align-items: center; gap: 2rem; margin: 0 var(--side) 1rem; padding: 1.4rem 2rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.07); }
+.p-avatar { flex: 0 0 6.4rem; width: 6.4rem; height: 6.4rem; border-radius: 50%; object-fit: cover; }
+.p-avatar.initial { display: grid; place-items: center; background: linear-gradient(135deg, #22d3ee, #4f7cff 55%, #9b5cff); font-size: 3rem; font-weight: 800; }
+.p-who h1 { margin: 0 0 0.3rem; font-size: 2.4rem; }
+.p-user { font-size: 1.2rem; color: var(--muted); max-width: 52rem; line-height: 1.4; }
+.p-stats { display: flex; gap: 2.4rem; margin-top: 0.9rem; }
+.p-stat b { display: block; font-size: 1.9rem; }
+.p-stat span { font-size: 1.05rem; color: var(--muted); }
+.poster.action { flex: 0 0 auto; padding: 0.7rem 2rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.14); font-size: 1.3rem; font-weight: 700; }
+.poster.action.focus { background: #fff; color: #000; transform: scale(1.06); box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.5); }
+
+/* Sign-in with a QR code */
+.login { display: flex; align-items: center; gap: 3.2rem; padding: 1rem var(--side); }
+.qr { flex: 0 0 17rem; width: 17rem; padding: 0.7rem; border-radius: 0.9rem; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
+.login-info h1 { margin: 0 0 0.8rem; font-size: 2.6rem; }
+.login-info p { margin: 0.4rem 0; font-size: 1.3rem; line-height: 1.4; }
+.login-info .url { font-size: 1rem; color: var(--accent); word-break: break-all; max-width: 44rem; }
+.login-info .status { color: #ffd166; margin-bottom: 1rem; }

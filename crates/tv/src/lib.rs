@@ -8,10 +8,14 @@ mod hero;
 mod home;
 mod html;
 mod keys;
+mod library;
 mod nav;
 mod player;
+mod profile;
 mod search;
 mod sound;
+mod store;
+mod toast;
 
 use wasm_bindgen::prelude::*;
 

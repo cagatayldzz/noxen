@@ -9,10 +9,29 @@ pub const LANGUAGE: &str = "tr-TR";
 
 /// GETs `url` with the TMDB token and returns the body text.
 pub async fn get(url: &str) -> Result<String, String> {
+  request("GET", url, None).await
+}
+
+/// POSTs a JSON body.
+pub async fn post(url: &str, body: &str) -> Result<String, String> {
+  request("POST", url, Some(body)).await
+}
+
+/// DELETE, with a JSON body when the endpoint wants one.
+pub async fn delete(url: &str, body: Option<&str>) -> Result<String, String> {
+  request("DELETE", url, body).await
+}
+
+async fn request(method: &str, url: &str, body: Option<&str>) -> Result<String, String> {
   let token = TOKEN.ok_or("TMDB_TOKEN was not set at build time")?;
   let headers = web_sys::Headers::new().map_err(js_error)?;
   headers.set("Authorization", &format!("Bearer {token}")).map_err(js_error)?;
   let init = web_sys::RequestInit::new();
+  init.set_method(method);
+  if let Some(body) = body {
+    headers.set("Content-Type", "application/json;charset=utf-8").map_err(js_error)?;
+    init.set_body(&JsValue::from_str(body));
+  }
   init.set_headers(&headers);
   let window = web_sys::window().ok_or("no window")?;
   let response: web_sys::Response =

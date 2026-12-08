@@ -1,7 +1,7 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
 use crate::{
-  detail, focus, home, nav, player, search,
+  detail, focus, home, nav, player, profile, search,
   sound::{self, Cue},
 };
 use wasm_bindgen::prelude::*;
@@ -41,6 +41,27 @@ pub fn install() {
       return;
     }
     if detail::is_open() {
+      if detail::rating_open() {
+        // Choosing a rating: left/right change it, Enter saves, Back cancels.
+        match code {
+          KEY_LEFT => detail::rating_step(-1),
+          KEY_RIGHT => detail::rating_step(1),
+          KEY_ENTER => {
+            sound::play(Cue::Select);
+            detail::rating_confirm();
+          }
+          KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
+            sound::play(Cue::Back);
+            detail::rating_cancel();
+          }
+          _ => {}
+        }
+        if matches!(code, KEY_LEFT | KEY_RIGHT) {
+          sound::play(Cue::Move);
+        }
+        event.prevent_default();
+        return;
+      }
       match code {
         KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => {
           sound::play(Cue::Back);
@@ -126,7 +147,10 @@ pub fn install() {
       KEY_ENTER => {
         if let Some(poster) = focus::current() {
           sound::play(Cue::Select);
-          detail::open(&poster);
+          match poster.get_attribute("data-action") {
+            Some(action) => profile::run_action(&action),
+            None => detail::open(&poster),
+          }
         }
       }
       KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN => {

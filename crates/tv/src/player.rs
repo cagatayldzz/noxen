@@ -1,8 +1,12 @@
 //! Full-screen player: the vidrift.net embed in an iframe over everything else.
 
-use crate::html::{document, escape};
-use noxen_tmdb::{player_url, Kind, PLAYER_ORIGIN};
+use crate::{
+  detail,
+  html::{document, escape},
+};
+use noxen_tmdb::{player_url, Kind, Title, PLAYER_ORIGIN};
 use std::cell::Cell;
+use std::cell::RefCell;
 use wasm_bindgen::{prelude::*, JsCast};
 
 const PLAYER: &str = "player";
@@ -10,6 +14,8 @@ const SKIP_SECONDS: f64 = 10.0;
 const VOLUME_STEP: f64 = 0.1;
 
 thread_local! {
+  /// The title being played, so it can be marked watched when the player says it ended.
+  static PLAYING: RefCell<Option<Title>> = const { RefCell::new(None) };
   static PAUSED: Cell<bool> = const { Cell::new(false) };
   static VOLUME: Cell<f64> = const { Cell::new(1.0) };
 }
@@ -25,7 +31,8 @@ pub fn close() {
 }
 
 /// Plays a title in the full-screen player.
-pub fn open(kind: Kind, id: u64, title: &str) {
+pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
+  PLAYING.with(|playing| *playing.borrow_mut() = snapshot);
   let Some(document) = document() else { return };
   let Some(root) = document.get_element_by_id("app") else { return };
   close();
@@ -51,6 +58,11 @@ pub fn listen() {
       Some("vidrift:exit") => close(),
       Some("vidrift:paused") => PAUSED.set(true),
       Some("vidrift:unpaused") => PAUSED.set(false),
+      Some("vidrift:ended") => {
+        if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
+          detail::watched_by_player(title);
+        }
+      }
       _ => {}
     }
   });
@@ -76,37 +88,16 @@ fn send(kind: &str, fields: &[(&str, f64)]) {
   let _ = window.post_message(&message, PLAYER_ORIGIN);
 }
 
-/// A short note over the picture ("+10 sn", "Ses 70%").
-fn toast(text: &str) {
-  let Some(layer) = document().and_then(|d| d.get_element_by_id(PLAYER)) else { return };
-  let note = match document().and_then(|d| d.get_element_by_id("player-toast")) {
-    Some(note) => note,
-    None => {
-      let Some(note) = document().and_then(|d| d.create_element("div").ok()) else { return };
-      note.set_id("player-toast");
-      let _ = layer.append_child(&note);
-      note
-    }
-  };
-  note.set_text_content(Some(text));
-  // Restart the fade-out animation.
-  let _ = note.class_list().remove_1("show");
-  if let Some(element) = note.dyn_ref::<web_sys::HtmlElement>() {
-    let _ = element.offset_width();
-  }
-  let _ = note.class_list().add_1("show");
-}
-
 /// Enter: pause or resume.
 pub fn toggle() {
   if PAUSED.get() {
     send("vidrift:play", &[]);
     PAUSED.set(false);
-    toast("\u{25B6}  Oynatılıyor");
+    crate::toast::show("\u{25B6}  Oynatılıyor");
   } else {
     send("vidrift:pause", &[]);
     PAUSED.set(true);
-    toast("\u{23F8}  Duraklatıldı");
+    crate::toast::show("\u{23F8}  Duraklatıldı");
   }
 }
 
@@ -114,7 +105,7 @@ pub fn toggle() {
 pub fn skip(direction: i32) {
   let seconds = SKIP_SECONDS * f64::from(direction);
   send("vidrift:skip", &[("seconds", seconds)]);
-  toast(&if direction > 0 { format!("+{SKIP_SECONDS:.0} sn  \u{23E9}") } else { format!("\u{23EA}  -{SKIP_SECONDS:.0} sn") });
+  crate::toast::show(&if direction > 0 { format!("+{SKIP_SECONDS:.0} sn  \u{23E9}") } else { format!("\u{23EA}  -{SKIP_SECONDS:.0} sn") });
 }
 
 /// Up and down: volume in steps of 10%.
@@ -122,5 +113,5 @@ pub fn volume(direction: i32) {
   let volume = (VOLUME.get() + VOLUME_STEP * f64::from(direction)).clamp(0.0, 1.0);
   VOLUME.set(volume);
   send("vidrift:set", &[("volume", volume)]);
-  toast(&format!("Ses  %{:.0}", volume * 100.0));
+  crate::toast::show(&format!("Ses  %{:.0}", volume * 100.0));
 }
