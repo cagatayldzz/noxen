@@ -100,15 +100,6 @@ html, body {
 .cap b { display: block; font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cap i { display: block; font-size: 1.05rem; font-style: normal; color: var(--muted); }
 .poster.wide.focus .cap b { color: #fff; }
-/* The numbered top-10 row: a big outlined number beside a wide card */
-.poster.ranked { flex: 0 0 25rem; display: flex; align-items: flex-end; overflow: visible; background: none; border-radius: 0; }
-.poster.ranked.focus { transform: none; box-shadow: none; }
-.rank {
-  flex: 0 0 6.6rem; margin-right: -0.8rem; text-align: right; font-size: 9rem; line-height: 0.8; font-weight: 800; letter-spacing: -0.4rem;
-  color: #0a0a0f; -webkit-text-stroke: 0.2rem #8b90a0;
-}
-.poster.ranked .thumb { flex: 0 0 18.2rem; width: 18.2rem; height: 10.24rem; }
-.poster.ranked.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
 .error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
 
 /* Detail screen: the backdrop fills the screen, title and buttons on the left, the story beside them, "İlgili" below */

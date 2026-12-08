@@ -10,8 +10,6 @@ pub enum Style {
   Poster,
   /// A wide (16:9) card with the title and rating under it: the home rows.
   Wide,
-  /// A wide card with a big rank number beside it: the "İlk 10" row.
-  Ranked(usize),
   /// A small poster on the detail screen.
   Rec,
 }
@@ -36,7 +34,6 @@ pub fn html(title: &Title, list_path: &str, style: Style) -> Option<String> {
   let (class, image) = match style {
     Style::Poster => ("poster", poster.clone()?),
     Style::Wide => ("poster wide", wide.or_else(|| poster.clone())?),
-    Style::Ranked(_) => ("poster ranked", wide.or_else(|| poster.clone())?),
     Style::Rec => ("rec", poster.clone()?),
   };
   let preview = title.backdrop_path.as_deref().map(|path| image_url(path, "w1280")).or_else(|| poster.clone()).unwrap_or_default();
@@ -54,7 +51,6 @@ pub fn html(title: &Title, list_path: &str, style: Style) -> Option<String> {
   );
   let inner = match style {
     Style::Wide => format!("<div class=\"thumb\">{thumb}</div>{caption}"),
-    Style::Ranked(rank) => format!("<b class=\"rank\">{rank}</b><div class=\"thumb\">{thumb}</div>"),
     _ => thumb,
   };
   Some(format!(

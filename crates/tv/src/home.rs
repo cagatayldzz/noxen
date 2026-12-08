@@ -10,7 +10,7 @@ use noxen_tmdb::{endpoint_url, parse_titles, Title, SECTIONS};
 use std::cell::Cell;
 
 const SKELETONS: usize = 9;
-/// The list shown as the numbered "İlk 10" row.
+/// The list shown in the slider at the top of the home tab.
 const TOP_TEN: &str = "/trending/all/week";
 /// Posters per row: a TMDB page has 20, and every poster is an image the TV has to decode and keep in memory.
 const MAX_PER_ROW: usize = 14;
@@ -39,7 +39,7 @@ pub fn render() {
   select(nav::HOME_TAB);
 }
 
-/// The rows of a tab: personal rows first on the home tab (the account's lists and what was watched).
+/// The rows of a tab: the home tab also gets what was watched.
 fn page_rows(tab: usize) -> Vec<(String, String)> {
   if tab == nav::PROFILE_TAB {
     return profile::rows();
@@ -47,13 +47,8 @@ fn page_rows(tab: usize) -> Vec<(String, String)> {
   let Some(section) = tab.checked_sub(1).and_then(|index| SECTIONS.get(index)) else { return Vec::new() };
   let mut rows: Vec<(String, String)> = section.rows.iter().map(|(label, path)| (label.to_string(), path.to_string())).collect();
   if tab == nav::HOME_TAB {
-    // Like a storefront: the top 10 first, then what is yours, then the rest.
-    let mut personal = Vec::new();
-    if crate::store::session().is_some() {
-      personal.push(("İzleme listem".to_string(), library::WATCHLIST.to_string()));
-      personal.push(("Favorilerim".to_string(), library::FAVORITES.to_string()));
-    }
-    personal.push(("İzlediklerim".to_string(), library::WATCHED.to_string()));
+    // The watchlist and favorites live on the profile tab; the home tab only adds what was watched (hidden while empty).
+    let personal = vec![("İzlediklerim".to_string(), library::WATCHED.to_string())];
     let at = 1.min(rows.len());
     rows.splice(at..at, personal);
   }
@@ -114,23 +109,7 @@ async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool)
   let Some(row) = document.get_element_by_id(&format!("row-{index}")) else { return };
   match result {
     Ok(titles) => {
-      let cards: String = if path == TOP_TEN {
-        let mut rank = 0;
-        let mut html = String::new();
-        for title in &titles {
-          if rank == 10 {
-            break;
-          }
-          if let Some(card) = card::html(title, &path, card::Style::Ranked(rank + 1)) {
-            html += &card;
-            rank += 1;
-          }
-        }
-        html
-      } else {
-        titles.iter().filter_map(|title| card::html(title, &path, card::Style::Wide)).take(MAX_PER_ROW).collect()
-      };
-
+      let cards: String = titles.iter().filter_map(|title| card::html(title, &path, card::Style::Wide)).take(MAX_PER_ROW).collect();
       if cards.is_empty() && path.starts_with('@') {
         // An empty personal row is hidden on the home tab and explained on the profile.
         if keep_empty {
@@ -140,11 +119,17 @@ async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool)
         }
         return;
       }
-      row.set_inner_html(&cards);
-      // The slider shows the first row's titles (the week's top ten on the home tab).
+      // The slider shows the first row's titles (the week's top ten on the home tab); that row is not listed again.
       if index == 0 && !keep_empty {
         slider::start(&titles, &path);
+        if path == TOP_TEN {
+          if let Some(block) = document.get_element_by_id(&format!("block-{index}")) {
+            block.remove();
+          }
+          return;
+        }
       }
+      row.set_inner_html(&cards);
       if !nav::in_header() && !slider::focused() {
         focus::settle();
       }
