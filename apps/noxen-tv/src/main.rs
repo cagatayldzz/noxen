@@ -16,13 +16,13 @@ struct Cli {
 enum Command {
   /// Check the toolchain and Tizen Studio.
   Doctor,
-  /// Compile the WebAssembly app and assemble `dist/`.
+  /// Compile the WebAssembly app and assemble `dist-tv/`.
   Build,
   /// Check the certificate files in a folder (author.p12, distributor.p12, password.txt) and keep a copy.
   Certificate { folder: PathBuf },
   /// Sign in to Samsung in the browser and make the certificate for the TV at this address.
   CreateCertificate { ip: String },
-  /// Package and sign `dist/` into a `.wgt` with the imported certificate.
+  /// Package and sign `dist-tv/` into a `.wgt` with the imported certificate.
   Package,
   /// Connect to the TV and show its platform version and DUID (Developer Mode must list this computer's IP).
   Connect { ip: String },

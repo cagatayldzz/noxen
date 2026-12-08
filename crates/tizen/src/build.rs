@@ -1,4 +1,4 @@
-//! Builds the web bundle in `dist/`: the WebAssembly app plus the static shell from `web/`.
+//! Builds the web bundle in `dist-tv/` (`dist/` is the Mac app's): the WebAssembly app plus the static shell from `web/`.
 
 use anyhow::{bail, Context, Result};
 use std::path::Path;
@@ -6,9 +6,10 @@ use std::process::Command;
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
-/// Compiles `noxen-tv` to WebAssembly, generates the JS glue and copies `web/` into `dist/`.
+/// Compiles `noxen-tv` to WebAssembly, generates the JS glue and copies `web/` into `dist-tv/`.
 pub fn build_web(root: &Path) -> Result<String> {
-  let dist = root.join("dist");
+  // Not `dist/`: the Mac app lives there (`dist/Noxen.app`), and a running app cannot be deleted by its own build.
+  let dist = root.join("dist-tv");
   if dist.exists() {
     std::fs::remove_dir_all(&dist)?;
   }

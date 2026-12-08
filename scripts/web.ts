@@ -1,8 +1,8 @@
-// Serves dist/ on localhost and opens it in Chrome, to look at the TV app without a TV.
+// Serves dist-tv/ on localhost and opens it in Chrome, to look at the TV app without a TV.
 // Usage: bun scripts/web.ts [port]   (set NO_OPEN=1 to skip opening Chrome)
 import { join, normalize } from "node:path";
 
-const root = join(import.meta.dir, "..", "dist");
+const root = join(import.meta.dir, "..", "dist-tv");
 const port = Number(process.argv[2] ?? 5173);
 
 const handler = async (request: Request) => {

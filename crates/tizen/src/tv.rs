@@ -18,7 +18,7 @@ pub fn app_id(config: &str) -> Option<String> {
 }
 
 fn read_app_id(root: &Path) -> Result<String> {
-  let config = std::fs::read_to_string(root.join("dist/config.xml")).context("dist/config.xml is missing; run the build first")?;
+  let config = std::fs::read_to_string(root.join("dist-tv/config.xml")).context("dist-tv/config.xml is missing; run the build first")?;
   app_id(&config).context("config.xml has no tizen:application id")
 }
 
@@ -40,12 +40,12 @@ pub fn duid(ip: &str) -> Result<String> {
   Ok(duid)
 }
 
-/// Packages and signs `dist/` into `dist-wgt/Noxen.wgt` with the imported certificate.
+/// Packages and signs `dist-tv/` into `dist-wgt/Noxen.wgt` with the imported certificate.
 pub fn package(root: &Path) -> Result<String> {
   let profile = noxen_wgt::load_profile(&settings::certificate_dir())
     .context("no usable certificate: create one in the Guide, step 2 (or: noxen create-certificate <tv-ip>)")?;
   let output = root.join("dist-wgt").join(WGT_NAME);
-  noxen_wgt::package(&root.join("dist"), &output, &profile)?;
+  noxen_wgt::package(&root.join("dist-tv"), &output, &profile)?;
   Ok(format!("signed package: {} ({} bytes)\n", output.display(), std::fs::metadata(&output)?.len()))
 }
 
