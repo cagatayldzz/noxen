@@ -19,11 +19,11 @@ html, body {
 #app { position: relative; width: 100%; height: 100%; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 6rem; font-weight: 800; letter-spacing: 0.5rem; }
 
-/* Top bar: a floating rounded bar, like a storefront: logo, tabs, Profil at the right edge */
+/* Top bar: logo and tabs on the bare background, the shown tab underlined, Profil at the right edge */
 .top {
-  position: fixed; top: 1.3rem; left: var(--side); right: var(--side); z-index: 5; height: 4.4rem;
-  display: flex; align-items: center; gap: 2.4rem; padding: 0 1rem 0 1.6rem; border-radius: 2.2rem;
-  background: rgba(16, 20, 30, 0.86); box-shadow: 0 0 0 0.08rem rgba(255, 255, 255, 0.08);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5; height: 5.4rem;
+  display: flex; align-items: center; gap: 3rem; padding: 0 var(--side);
+  background: linear-gradient(to bottom, rgba(10, 10, 15, 0.95), rgba(10, 10, 15, 0));
 }
 .logo { display: flex; align-items: center; gap: 0.8rem; }
 .logo-mark {
@@ -31,54 +31,58 @@ html, body {
   background: linear-gradient(135deg, #22d3ee, #4f7cff 55%, #9b5cff); font-size: 1.4rem; font-weight: 800; color: #fff;
 }
 .brand { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.3rem; color: var(--text); }
-#tabs { flex: 1; display: flex; align-items: center; gap: 0.3rem; }
-/* Profil is the last tab and sits at the right edge */
+#tabs { flex: 1; display: flex; align-items: center; gap: 0.6rem; }
 .tab:last-child { margin-left: auto; }
 .tab {
-  position: relative; padding: 0.55rem 1.4rem; border-radius: 2rem; font-size: 1.35rem; font-weight: 600; color: #c9ccd6;
+  position: relative; padding: 0.5rem 1.3rem; border-radius: 0.8rem; font-size: 1.35rem; font-weight: 600; color: #aab0c0;
   transition: background 0.12s ease, color 0.12s ease;
 }
-.tab.icon { display: grid; place-items: center; padding: 0.55rem 0.9rem; margin-right: 0.4rem; }
-.tab.active { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.tab.icon { display: grid; place-items: center; padding: 0.5rem 0.9rem; }
+.tab.active { color: #fff; }
+.tab.active::after { content: ""; position: absolute; left: 1.3rem; right: 1.3rem; bottom: 0; height: 0.2rem; border-radius: 0.1rem; background: var(--accent); }
+.tab.icon.active::after { left: 0.9rem; right: 0.9rem; }
 .tab.nav-focus { color: #000; background: #fff; }
+.tab.nav-focus::after { display: none; }
 
-/* Hero: the focused title fills the top of the screen, the rows start under it */
-.hero { position: fixed; inset: 0; z-index: 0; }
-.hero-bg {
-  position: absolute; inset: 0; background: #0a0a0f center / cover; opacity: 0; will-change: opacity;
+/* Hero: a rounded feature card under the bar, the focused title's backdrop on the right */
+.hero {
+  position: fixed; z-index: 0; left: var(--side); right: var(--side); top: 5.6rem; height: 23rem;
+  border-radius: 1.6rem; overflow: hidden; background: #12141c;
 }
+.hero-bg { position: absolute; inset: 0; background: #12141c center 25% / cover; opacity: 0; will-change: opacity; }
 /* Opacity only: it runs on the GPU. */
 .hero-bg.in { animation: fade 0.4s ease forwards; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .hero-shade {
   position: absolute; inset: 0;
   background:
-    linear-gradient(to right, rgba(10, 12, 20, 0.96) 0%, rgba(10, 12, 20, 0.7) 34%, rgba(10, 12, 20, 0) 66%),
-    linear-gradient(to top, var(--bg) 0%, rgba(10, 10, 15, 0.55) 22%, rgba(10, 10, 15, 0) 48%);
+    linear-gradient(to right, #12141c 0%, rgba(18, 20, 28, 0.92) 30%, rgba(18, 20, 28, 0) 72%),
+    linear-gradient(to top, rgba(18, 20, 28, 0.7) 0%, rgba(18, 20, 28, 0) 40%);
 }
-.hero-copy { position: absolute; left: calc(var(--side) + 1.2rem); top: 8.4rem; width: 44%; }
+.hero-copy { position: absolute; left: 2.8rem; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; }
 .hero-copy h1 {
-  margin: 0 0 0.9rem; font-size: 4.2rem; line-height: 1.04; font-weight: 800; letter-spacing: 0.02rem;
+  margin: 0 0 0.7rem; font-size: 3.4rem; line-height: 1.06; font-weight: 800;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.hero-meta { font-size: 1.5rem; font-weight: 700; color: #4ade80; margin-bottom: 1rem; min-height: 1.8rem; }
+.hero-meta { font-size: 1.4rem; font-weight: 700; color: #4ade80; margin-bottom: 0.8rem; min-height: 1.7rem; }
 .hero-copy p {
-  margin: 0; font-size: 1.5rem; line-height: 1.45; color: #d8dae3;
+  margin: 0; font-size: 1.4rem; line-height: 1.45; color: #d8dae3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.hero-cta { margin-top: 1.2rem; }
-.hero-cta .cta-play { display: inline-block; padding: 0.7rem 2.6rem; border-radius: 0.7rem; background: #fff; color: #000; font-size: 1.5rem; font-weight: 800; }
+.hero-cta { margin-top: 1.1rem; }
+.hero-cta .cta-play { display: inline-block; padding: 0.55rem 2.2rem; border-radius: 0.7rem; background: #fff; color: #000; font-size: 1.4rem; font-weight: 800; }
 
-/* Rows: the first one peeks up under the hero */
-.rows { position: fixed; left: 0; right: 0; bottom: 0; top: 60vh; z-index: 2; overflow-y: hidden; padding-bottom: 30vh; }
-.row-block { padding: 0 0 0.6rem; contain: layout style; }
-.row-block h2 { margin: 0; padding: 0 var(--side); font-size: 1.7rem; font-weight: 700; }
-.row { display: flex; gap: 1.2rem; overflow-x: hidden; padding: 1rem var(--side) 1.3rem; }
+/* Rows: landscape cards with the title and rating under them */
+.rows { position: fixed; left: 0; right: 0; bottom: 0; top: 29.6rem; z-index: 2; overflow-y: hidden; padding-bottom: 30vh; background: var(--bg); }
+.row-block { padding: 0 0 0.4rem; contain: layout style; }
+.row-block h2 { margin: 0; padding: 0.4rem var(--side) 0; font-size: 1.6rem; font-weight: 700; }
+.row { display: flex; gap: 1.3rem; overflow-x: hidden; padding: 0.9rem var(--side) 1.1rem; }
 .poster, .ghost { flex: 0 0 12rem; }
 .poster { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
 .poster img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 .poster span { display: none; }
 .ghost { aspect-ratio: 2 / 3; border-radius: 0.8rem; background: #181821; }
+.row .ghost { flex-basis: 17rem; aspect-ratio: 16 / 9; }
 /* A badge in the corner ("YENİ", "EN ÇOK BEĞENİLEN") */
 .badge {
   position: absolute; top: 0; right: 0; padding: 0.15rem 0.7rem; border-radius: 0 0.8rem 0 0.6rem; background: #fff; color: #111;
@@ -86,15 +90,24 @@ html, body {
 }
 /* A plain ring and a scale: a blurred shadow repaints a large area on every move and is what makes a TV stutter. */
 .poster.focus { transform: scale(1.08); z-index: 3; box-shadow: 0 0 0 0.24rem #fff; }
+/* Landscape card: the picture is the rounded part, the caption sits under it */
+.poster.wide { flex: 0 0 17rem; overflow: visible; background: none; border-radius: 0; }
+.poster.wide.focus { transform: none; box-shadow: none; }
+.thumb { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
+.thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.poster.wide.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
+.cap { padding: 0.5rem 0.2rem 0; }
+.cap b { display: block; font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cap i { display: block; font-size: 1.05rem; font-style: normal; color: var(--muted); }
+.poster.wide.focus .cap b { color: #fff; }
 /* The numbered top-10 row: a big outlined number beside a wide card */
-.poster.ranked { flex: 0 0 29rem; display: flex; align-items: flex-end; overflow: visible; background: none; border-radius: 0; }
+.poster.ranked { flex: 0 0 25rem; display: flex; align-items: flex-end; overflow: visible; background: none; border-radius: 0; }
 .poster.ranked.focus { transform: none; box-shadow: none; }
 .rank {
-  flex: 0 0 8rem; margin-right: -1.2rem; text-align: right; font-size: 11rem; line-height: 0.8; font-weight: 800; letter-spacing: -0.4rem;
+  flex: 0 0 6.6rem; margin-right: -0.8rem; text-align: right; font-size: 9rem; line-height: 0.8; font-weight: 800; letter-spacing: -0.4rem;
   color: #0a0a0f; -webkit-text-stroke: 0.2rem #8b90a0;
 }
-.thumb { position: relative; flex: 0 0 21.5rem; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
-.thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.poster.ranked .thumb { flex: 0 0 18.2rem; }
 .poster.ranked.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
 .error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
 
@@ -162,6 +175,7 @@ html, body {
 /* Search tab: a pill-shaped box under the header, then the trending titles or the results */
 .searching .hero { display: none; }
 .searching .rows { top: 7.4rem; padding-top: 0.6rem; }
+.searching .ghost { aspect-ratio: 2 / 3; flex-basis: 12rem; }
 .searching .poster span {
   display: block; position: absolute; left: 0; right: 0; bottom: 0; padding: 2rem 0.8rem 0.5rem; font-size: 1.25rem; font-weight: 600;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

@@ -126,7 +126,7 @@ async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool)
         }
         html
       } else {
-        titles.iter().filter_map(|title| card::html(title, &path, card::Style::Poster)).take(MAX_PER_ROW).collect()
+        titles.iter().filter_map(|title| card::html(title, &path, card::Style::Wide)).take(MAX_PER_ROW).collect()
       };
 
       if cards.is_empty() && path.starts_with('@') {
