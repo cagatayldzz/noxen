@@ -1,5 +1,6 @@
 //! Noxen TV app compiled to WebAssembly for Tizen.
 
+mod account_menu;
 mod api;
 mod card;
 mod detail;

@@ -1,7 +1,7 @@
 //! The header: the account's initial at the left, the tabs (Ara, Anasayfa, Filmler, ...) in the middle and the logo at the right, with its own focus moved by the remote.
 
 use crate::{
-  focus, home,
+  account_menu, focus, home,
   html::{document, escape},
   search, store,
 };
@@ -39,7 +39,7 @@ pub fn header_html() -> String {
     .collect();
   let initial = store::session().and_then(|session| session.display_name().chars().next()).unwrap_or('N').to_uppercase().to_string();
   format!(
-    "<header class=\"top\"><div class=\"who\"><span class=\"avatar\">{}</span><i class=\"caret\"></i></div>\
+    "<header class=\"top\"><div class=\"who\" id=\"who\"><span class=\"avatar\">{}</span><i class=\"caret\"></i></div>\
      <nav id=\"tabs\">{tabs}</nav><div class=\"mark\">N</div></header>",
     escape(&initial)
   )
@@ -54,8 +54,18 @@ fn tab_elements() -> Vec<Element> {
   (0..tabs.child_element_count()).filter_map(|index| tabs.children().item(index)).collect()
 }
 
+fn who() -> Option<Element> {
+  document().and_then(|d| d.get_element_by_id("who"))
+}
+
+/// The element with the header focus: a tab, or the account's initial (-1).
 fn focused() -> Option<Element> {
-  tab_elements().into_iter().find(|tab| tab.class_list().contains(NAV_FOCUS))
+  tab_elements().into_iter().chain(who()).find(|tab| tab.class_list().contains(NAV_FOCUS))
+}
+
+fn focused_index() -> Option<i32> {
+  let element = focused()?;
+  Some(element.get_attribute("data-tab").and_then(|tab| tab.parse().ok()).unwrap_or(-1))
 }
 
 /// The tab that is shown gets an underline.
@@ -70,9 +80,12 @@ pub fn in_header() -> bool {
   focused().is_some()
 }
 
-fn mark(tab: Option<usize>) {
+fn mark(tab: Option<i32>) {
   for (index, element) in tab_elements().iter().enumerate() {
-    let _ = element.class_list().toggle_with_force(NAV_FOCUS, Some(index) == tab);
+    let _ = element.class_list().toggle_with_force(NAV_FOCUS, Some(index as i32) == tab);
+  }
+  if let Some(who) = who() {
+    let _ = who.class_list().toggle_with_force(NAV_FOCUS, tab == Some(-1));
   }
 }
 
@@ -81,17 +94,17 @@ pub fn enter() {
   focus::clear();
   focus::scroll_top();
   search::blur();
-  mark(Some(ACTIVE.get()));
+  mark(Some(ACTIVE.get() as i32));
 }
 
 /// Left (-1) or right (+1) between tabs. True when focus moved.
 pub fn step(columns: i32) -> bool {
-  let Some(current) = focused().and_then(|tab| tab.get_attribute("data-tab")).and_then(|tab| tab.parse::<i32>().ok()) else { return false };
+  let Some(current) = focused_index() else { return false };
   let next = current + columns;
-  if next < 0 || next >= labels().len() as i32 {
+  if next < -1 || next >= labels().len() as i32 {
     return false;
   }
-  mark(Some(next as usize));
+  mark(Some(next));
   true
 }
 
@@ -107,7 +120,11 @@ pub fn leave_down() {
 
 /// Enter on a tab: shows it.
 pub fn activate() {
-  let Some(tab) = focused().and_then(|tab| tab.get_attribute("data-tab")).and_then(|tab| tab.parse::<usize>().ok()) else { return };
+  let Some(tab) = focused_index() else { return };
+  if tab < 0 {
+    return account_menu::open();
+  }
+  let tab = tab as usize;
   home::select(tab);
   if tab == SEARCH_TAB {
     mark(None);

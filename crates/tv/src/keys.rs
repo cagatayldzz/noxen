@@ -1,7 +1,7 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
 use crate::{
-  detail, focus, home, nav, player, player_menu, profile, search,
+  account_menu, detail, focus, home, nav, player, player_menu, profile, search,
   sound::{self, Cue},
 };
 use wasm_bindgen::prelude::*;
@@ -94,6 +94,12 @@ pub fn install() {
       event.prevent_default();
       return;
     }
+    if account_menu::is_open() {
+      account_menu::handle(code);
+      sound::play(Cue::Move);
+      event.prevent_default();
+      return;
+    }
     if nav::in_header() {
       match code {
         KEY_LEFT | KEY_RIGHT => {
@@ -175,7 +181,7 @@ fn direction(code: u32) -> (i32, i32) {
   }
 }
 
-fn exit() {
+pub(crate) fn exit() {
   let app = current_application();
   if let Ok(exit) = js_sys::Reflect::get(&app, &"exit".into()) {
     if let Some(exit) = exit.dyn_ref::<js_sys::Function>() {
