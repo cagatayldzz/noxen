@@ -30,8 +30,8 @@ impl Workspace {
   pub(crate) fn tv_button(&self, id: &'static str, label: &str, make: fn(String) -> Job, primary: bool, cx: &mut Context<Self>) -> Button {
     let button = Button::new(id).label(label.to_string()).small().disabled(self.running.is_some());
     let button = if primary { button.primary() } else { button.outline() };
-    button.on_click(cx.listener(move |this, _, _, cx| {
-      let ip = this.ip(cx);
+    button.on_click(cx.listener(move |this, _, window, cx| {
+      let ip = this.ip(window, cx);
       if !ip.is_empty() {
         this.start(make(ip), cx);
       }
