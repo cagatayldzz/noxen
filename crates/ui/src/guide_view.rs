@@ -3,7 +3,6 @@
 use crate::{
   i18n::{tr, trf},
   theme::{colors, FONT_SIZE_SM},
-  widgets::card,
   workspace::Workspace,
 };
 use gpui_kit::{
@@ -42,8 +41,13 @@ impl Workspace {
       )
       .child(div().text_size(FONT_SIZE_SM).text_color(c.text_secondary).child(trf(l, "stepsDone", &[&done.to_string(), &total.to_string()])));
     let steps = self.steps.clone();
-    let cards: Vec<AnyElement> =
-      steps.iter().enumerate().map(|(index, step)| self.step_card(index, step, current == Some(index), cx).into_any_element()).collect();
+    // Only one step is open at a time: the one the user clicked, else the first that is not done.
+    let open = self.expanded.or(current);
+    let cards: Vec<AnyElement> = steps
+      .iter()
+      .enumerate()
+      .map(|(index, step)| self.step_card(index, step, current == Some(index), open == Some(index), cx).into_any_element())
+      .collect();
     v_flex().id("guide").flex_1().min_h_0().overflow_y_scrollbar().child(
       v_flex()
         .w_full()
@@ -63,7 +67,9 @@ impl Workspace {
     )
   }
 
-  fn step_card(&mut self, index: usize, step: &Step, current: bool, cx: &mut Context<Self>) -> impl IntoElement {
+  /// A step: a header row (number or check, title, state) that opens and closes it, and, when open, the numbered
+  /// instructions one per line with the step's buttons under them.
+  fn step_card(&mut self, index: usize, step: &Step, current: bool, open: bool, cx: &mut Context<Self>) -> impl IntoElement {
     let c = colors(cx);
     let l = self.language();
     let (badge_bg, badge_fg) = if step.done {
@@ -91,36 +97,49 @@ impl Workspace {
     } else {
       (tr(l, "todo"), c.text_secondary)
     };
-    let title = tr(l, &format!("step_{}_title", step.id));
-    let detail = if step.id == "developer" {
-      // The TV asks for this Mac's address in its Developer Mode box, so it is told here.
-      let mac = noxen_sdb::discover::local_ip().map_or_else(|| tr(l, "macIpUnknown").to_string(), |ip| ip.to_string());
-      trf(l, "step_developer_detail", &[&mac])
-    } else {
-      tr(l, &format!("step_{}_detail", step.id))
-    };
-    card(cx, current).when(step.done, |d| d.opacity(0.8)).child(badge).child(
+    let header = h_flex()
+      .id(("step-header", index))
+      .w_full()
+      .gap_3()
+      .items_center()
+      .cursor_pointer()
+      .on_click(cx.listener(move |this, _, _, cx| {
+        // Clicking the open step closes it (no step open until another is chosen).
+        let open_now = this.expanded.or(this.steps.iter().position(|s| !s.done)) == Some(index);
+        this.expanded = Some(if open_now { usize::MAX } else { index });
+        cx.notify();
+      }))
+      .child(badge)
+      .child(div().flex_1().font_weight(FontWeight::SEMIBOLD).child(tr(l, &format!("step_{}_title", step.id))))
+      .child(div().text_size(FONT_SIZE_SM).text_color(status_color).child(status))
+      .child(div().text_color(c.text_secondary).child(if open { "▾" } else { "▸" }));
+    let body = open.then(|| {
+      let detail = if step.id == "developer" {
+        // The TV asks for this Mac's address in its Developer Mode box, so it is told here.
+        let mac = noxen_sdb::discover::local_ip().map_or_else(|| tr(l, "macIpUnknown").to_string(), |ip| ip.to_string());
+        trf(l, "step_developer_detail", &[&mac])
+      } else {
+        tr(l, &format!("step_{}_detail", step.id))
+      };
+      // One line per `\n`: the numbered instructions are listed under each other, indented under the title.
       v_flex()
-        .flex_1()
-        .min_w_0()
-        .gap_2()
-        .child(
-          h_flex()
-            .gap_2()
-            .items_center()
-            .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
-            .child(div().text_size(FONT_SIZE_SM).text_color(status_color).child(status)),
-        )
-        // One line per `\n`, so numbered steps are listed under each other.
-        .child(
-          v_flex()
-            .gap_1()
-            .text_size(FONT_SIZE_SM)
-            .text_color(c.text_secondary)
-            .children(detail.split('\n').map(|line| div().child(line.to_string()))),
-        )
-        .child(h_flex().child(self.step_actions(step.id, cx))),
-    )
+        .gap_3()
+        .pl(px(44.))
+        .child(v_flex().gap_1p5().text_color(c.text_secondary).children(detail.split('\n').map(|line| div().child(line.to_string()))))
+        .child(h_flex().child(self.step_actions(step.id, cx)))
+    });
+    v_flex()
+      .w_full()
+      .gap_3()
+      .px_4()
+      .py_3()
+      .rounded_lg()
+      .border_1()
+      .border_color(if current { c.accent } else { c.border })
+      .bg(c.surface)
+      .when(step.done && !open, |d| d.opacity(0.75))
+      .child(header)
+      .children(body)
   }
 
   fn step_actions(&mut self, id: &'static str, cx: &mut Context<Self>) -> AnyElement {

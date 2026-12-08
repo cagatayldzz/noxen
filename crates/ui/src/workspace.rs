@@ -42,6 +42,8 @@ pub struct Workspace {
   pub(crate) settings_page: SettingsPage,
   pub(crate) entries: Vec<Entry>,
   pub(crate) steps: Vec<guide::Step>,
+  /// The guide step the user opened; none: the first step that is not done is open.
+  pub(crate) expanded: Option<usize>,
   pub(crate) selected: usize,
   /// Name of the step that is running; steps run one at a time.
   pub(crate) running: Option<&'static str>,
@@ -87,6 +89,7 @@ impl Workspace {
       settings_page: SettingsPage::General,
       entries: Vec::new(),
       steps: Vec::new(),
+      expanded: None,
       selected: 0,
       running: None,
       window: window.window_handle(),
@@ -110,6 +113,7 @@ impl Workspace {
   pub(crate) fn refresh(&mut self) {
     self.entries = load(&data_dir(), HISTORY_LIMIT);
     self.steps = guide::steps(&self.entries);
+    self.expanded = None;
     self.selected = 0;
   }
 

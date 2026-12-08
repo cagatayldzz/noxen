@@ -77,9 +77,3 @@ pub fn setting_row(title: impl Into<SharedString>, description: Option<SharedStr
     )
     .child(div().max_w_full().child(control))
 }
-
-/// A bordered card.
-pub fn card(cx: &App, highlighted: bool) -> Div {
-  let c = colors(cx);
-  h_flex().w_full().gap_4().p_4().items_start().rounded_lg().border_1().border_color(if highlighted { c.accent } else { c.border }).bg(c.surface)
-}
