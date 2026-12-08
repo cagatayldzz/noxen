@@ -19,7 +19,7 @@ html, body {
 #app { position: relative; width: 100%; height: 100%; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 6rem; font-weight: 800; letter-spacing: 0.5rem; }
 
-/* Top bar: logo, tabs, clock */
+/* Top bar: logo, tabs, Profil at the right */
 .top {
   position: fixed; top: 0; left: 0; right: 0; z-index: 5;
   display: flex; align-items: center; gap: 3rem;
@@ -33,7 +33,9 @@ html, body {
   font-size: 1.5rem; font-weight: 800; color: #fff;
 }
 .brand { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.32rem; color: var(--text); }
-#tabs { display: flex; align-items: center; gap: 0.3rem; }
+#tabs { flex: 1; display: flex; align-items: center; gap: 0.3rem; }
+/* Profil is the last tab and sits at the right edge */
+.tab:last-child { margin-left: auto; }
 .tab {
   position: relative; padding: 0.55rem 1.3rem; border-radius: 0.6rem;
   font-size: 1.3rem; font-weight: 500; color: var(--muted);
@@ -49,7 +51,6 @@ html, body {
 .tab.active { color: var(--text); font-weight: 600; }
 .tab.active::after { opacity: 1; transform: none; }
 .tab.nav-focus { color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 0.16rem rgba(255, 255, 255, 0.9); }
-.clock { margin-left: auto; font-size: 1.3rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Banner: fixed behind the rows, shows the focused title */
 .hero { position: fixed; inset: 0; z-index: 0; }
@@ -157,15 +158,22 @@ html, body {
 #player { position: fixed; inset: 0; z-index: 20; background: #000; }
 #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-/* Search tab: the whole screen is the box and the results */
+/* Search tab: a pill-shaped box under the header, then the trending titles or the results */
 .searching .hero-copy { display: none; }
-.searching .hero-shade { background: rgba(10, 10, 15, 0.93); }
-.searching .rows { top: 11vh; }
-.search-bar { display: flex; align-items: center; gap: 1rem; margin: 0 var(--side) 1rem; padding: 0.7rem 1.4rem; border-radius: 0.8rem; background: rgba(255, 255, 255, 0.1); }
-.search-bar:focus-within { background: rgba(255, 255, 255, 0.18); box-shadow: 0 0 0 0.2rem #fff; }
+.searching .hero-shade { background: linear-gradient(to bottom, #12121a 0%, var(--bg) 60%); }
+.searching .rows { top: 8.4rem; padding-top: 0.6rem; }
+.search-bar {
+  display: flex; align-items: center; gap: 1.2rem; margin: 0 var(--side) 1.6rem; padding: 0 2rem; height: 4.6rem;
+  border-radius: 3rem; background: rgba(255, 255, 255, 0.08); border: 0.12rem solid rgba(255, 255, 255, 0.14);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.search-bar:focus-within { background: rgba(255, 255, 255, 0.16); border-color: transparent; box-shadow: 0 0 0 0.2rem #fff; }
 .search-icon { display: grid; color: var(--muted); }
-.search-bar input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.8rem; }
-.hint { margin: 1rem var(--side); font-size: 1.3rem; color: var(--muted); }
+.search-bar:focus-within .search-icon { color: #fff; }
+.search-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.7rem; }
+.search-bar input::placeholder { color: rgba(255, 255, 255, 0.4); }
+.hint { margin: 0 var(--side) 1.2rem; font-size: 1.3rem; color: var(--muted); }
+.searching .row-block h2 { font-size: 1.5rem; }
 
 /* Messages */
 #toast {

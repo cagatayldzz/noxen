@@ -29,7 +29,6 @@ pub fn render() {
      <main class=\"rows\" id=\"rows\"></main>",
     nav::header_html()
   ));
-  nav::start_clock();
   select(nav::HOME_TAB);
 }
 

@@ -1,4 +1,4 @@
-//! The header: logo and tabs (Ara, Anasayfa, Filmler, ...), with its own focus moved by the remote.
+//! The header: logo, tabs (Ara, Anasayfa, Filmler, ...) and Profil at the right edge, with its own focus moved by the remote.
 
 use crate::{
   focus, home,
@@ -39,25 +39,8 @@ pub fn header_html() -> String {
     .collect();
   format!(
     "<header class=\"top\"><div class=\"logo\"><span class=\"logo-mark\">N</span><span class=\"brand\">NOXEN</span></div>\
-     <nav id=\"tabs\">{tabs}</nav><div class=\"clock\" id=\"clock\"></div></header>"
+     <nav id=\"tabs\">{tabs}</nav></header>"
   )
-}
-
-/// Shows the time at the right of the header and keeps it current.
-pub fn start_clock() {
-  fn tick() {
-    let now = js_sys::Date::new_0();
-    if let Some(clock) = document().and_then(|d| d.get_element_by_id("clock")) {
-      clock.set_text_content(Some(&format!("{:02}:{:02}", now.get_hours(), now.get_minutes())));
-    }
-  }
-  tick();
-  let handler = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(tick);
-  if let Some(window) = web_sys::window() {
-    use wasm_bindgen::JsCast;
-    let _ = window.set_interval_with_callback_and_timeout_and_arguments_0(handler.as_ref().unchecked_ref(), 20_000);
-  }
-  handler.forget();
 }
 
 pub fn active() -> usize {

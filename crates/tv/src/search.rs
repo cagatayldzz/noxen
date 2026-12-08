@@ -5,7 +5,7 @@ use crate::{
   html::{document, escape, sleep},
   nav,
 };
-use noxen_tmdb::{parse_titles, search_url};
+use noxen_tmdb::{endpoint_url, parse_titles, search_url};
 use std::cell::Cell;
 use wasm_bindgen::{prelude::*, JsCast};
 
@@ -13,6 +13,8 @@ const INPUT: &str = "q";
 const PER_ROW: usize = 8;
 const MAX_RESULTS: usize = 40;
 const PAUSE_MS: i32 = 450;
+const TRENDING: &str = "/trending/all/day";
+const EMPTY_HINT: &str = "<p class=\"hint\">Aramak için yazın, sonuçlara aşağı okla geçin.</p>";
 
 thread_local! {
   /// Bumped on every key typed and every search; answers of older ones are dropped.
@@ -32,8 +34,27 @@ pub fn show() {
   rows.set_inner_html(&format!(
     "<div class=\"search-bar\"><span class=\"search-icon\">{icon}</span>\
      <input id=\"q\" type=\"text\" placeholder=\"Film veya dizi ara\u{2026}\" autocomplete=\"off\" spellcheck=\"false\"></div>\
-     <div id=\"results\"><p class=\"hint\">Aramak için yazın, sonuçlara aşağı okla geçin.</p></div>",
+     <div id=\"results\"></div>",
     icon = nav::SEARCH_ICON
+  ));
+  let generation = GENERATION.get();
+  wasm_bindgen_futures::spawn_local(suggest(generation));
+}
+
+/// The empty state: today's trending titles, so the page is never a blank screen.
+async fn suggest(generation: u32) {
+  let result = api::get(&endpoint_url(TRENDING, api::LANGUAGE)).await.and_then(|body| parse_titles(&body));
+  if GENERATION.get() != generation {
+    return;
+  }
+  let Ok(titles) = result else {
+    return set_results(EMPTY_HINT);
+  };
+  let cards: String =
+    titles.iter().filter(|title| title.is_playable()).filter_map(|title| card::html(title, TRENDING, "poster")).take(PER_ROW + 2).collect();
+  set_results(&format!(
+    "{EMPTY_HINT}\
+     <section class=\"row-block\"><h2>Bugün trend</h2><div class=\"row\">{cards}</div></section>"
   ));
 }
 
@@ -106,7 +127,7 @@ pub fn install() {
 async fn run(generation: u32, query: String) {
   let query = query.trim().to_string();
   if query.is_empty() {
-    set_results("<p class=\"hint\">Aramak için yazın, sonuçlara aşağı okla geçin.</p>");
+    suggest(generation).await;
     return;
   }
   let result = api::get(&search_url(&query, api::LANGUAGE)).await.and_then(|body| parse_titles(&body));
