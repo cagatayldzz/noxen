@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage:
-#   scripts/app.sh --wizard                  debug build, then open the setup guide (dist/Noxen.app)
+#   scripts/app.sh --dev                     debug build; quits the running dev app, then opens the new one (dist/Noxen.app)
 #   scripts/app.sh [debug|release] --build  build dist/Noxen.app (default: debug)
 #   scripts/app.sh --icon                 render icon.svg into AppIcon.icns and the TV icon (web/icon.png)
 #   scripts/app.sh --check                formatting, clippy and tests
@@ -10,7 +10,7 @@ set -euo pipefail
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_dir"
 
-usage="Usage: scripts/app.sh --wizard | [debug|release] --build | --check | --icon"
+usage="Usage: scripts/app.sh --dev | [debug|release] --build | --check | --icon"
 resources="$project_dir/apps/noxen-mac/resources"
 app_dir="$project_dir/dist/Noxen.app"
 
@@ -24,7 +24,7 @@ action=""
 for argument in "$@"; do
   case "$argument" in
     debug | release) configuration="$argument" ;;
-    --wizard) action="wizard"; configuration="debug" ;;
+    --dev) action="dev"; configuration="debug" ;;
     --build) action="build" ;;
     --check) action="check" ;;
     --icon) action="icon" ;;
@@ -71,14 +71,47 @@ build_app() {
   if [[ "$configuration" == debug ]]; then
     /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.cagatayldzz.noxen.dev' "$app_dir/Contents/Info.plist"
   fi
-  codesign --force --sign - "$app_dir" >/dev/null 2>&1 || true
+  local output
+  output="$(codesign --force --sign "$(signing_identity)" "$app_dir" 2>&1)" || fail "$output"
   echo "Built $app_dir"
+}
+
+# The identity that signs local builds. macOS remembers a permission (the local network, a folder) per code signature, and an
+# ad-hoc signature is different on every build, so the question would come back each time. An Apple Development certificate keeps
+# the identity stable. `SIGN_IDENTITY` overrides it; with no certificate the build falls back to ad-hoc (`-`).
+signing_identity() {
+  local identity
+  if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+    echo "$SIGN_IDENTITY"
+    return
+  fi
+  identity="$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development:/ { print $2; exit }' || true)"
+  echo "${identity:--}"
+}
+
+# `open` only brings an already running instance forward, so the running dev app is quit first: politely, then by force.
+stop_running_app() {
+  local executable="$app_dir/Contents/MacOS/Noxen" attempt
+  pgrep -f "$executable" >/dev/null 2>&1 || return 0
+  osascript -e 'tell application id "com.cagatayldzz.noxen.dev" to quit' >/dev/null 2>&1 || true
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -f "$executable" >/dev/null 2>&1 || return 0
+    sleep 0.3
+  done
+  pkill -f "$executable" >/dev/null 2>&1 || true
+  sleep 0.5
 }
 
 case "$action" in
   icon) make_icon ;;
   build) build_app ;;
-  wizard) build_app && open "$app_dir" ;;
+  dev)
+    # Build first: the running app stays usable until the new build is ready.
+    cargo build --locked -p noxen-mac
+    stop_running_app
+    build_app
+    open "$app_dir"
+    ;;
   check)
     cargo fmt --all -- --check
     cargo clippy --locked --workspace --all-targets -- -D warnings

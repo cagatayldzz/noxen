@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "wizard": "bash scripts/app.sh --wizard",
+    "dev": "bash scripts/app.sh --dev",
     "web": "cargo run -q -p noxen -- build >/dev/null && bun scripts/web.ts",
     "build": "bash scripts/app.sh release --build",
     "check": "bash scripts/app.sh --check",
