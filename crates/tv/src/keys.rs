@@ -1,7 +1,7 @@
 //! Remote control keys: Back exits the app, arrows move focus.
 
 use crate::{
-  detail, focus, home, nav, player, profile, search,
+  detail, focus, home, nav, player, player_menu, profile, search,
   sound::{self, Cue},
 };
 use wasm_bindgen::prelude::*;
@@ -27,14 +27,26 @@ pub fn install() {
   let handler = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|event: web_sys::KeyboardEvent| {
     let code = event.key_code();
     if player::is_open() {
-      // The remote controls the player: left/right seek, up/down volume, Enter pause, Back close.
+      // The remote controls the player: left/right seek, Enter pause, up/down the settings menu, Back close. (The
+      // TV's own volume keys set the volume.)
+      if player_menu::is_open() {
+        match code {
+          KEY_UP => player_menu::move_row(-1),
+          KEY_DOWN => player_menu::move_row(1),
+          KEY_LEFT => player_menu::change(-1),
+          KEY_RIGHT => player_menu::change(1),
+          KEY_ENTER | KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => player_menu::close(),
+          _ => return,
+        }
+        event.prevent_default();
+        return;
+      }
       match code {
         KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => player::close(),
         KEY_ENTER => player::toggle(),
         KEY_LEFT => player::skip(-1),
         KEY_RIGHT => player::skip(1),
-        KEY_UP => player::volume(1),
-        KEY_DOWN => player::volume(-1),
+        KEY_UP | KEY_DOWN => player_menu::open(),
         _ => return,
       }
       event.prevent_default();

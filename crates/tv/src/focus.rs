@@ -36,7 +36,7 @@ pub fn focus(poster: &Element) {
     let _ = old.class_list().remove_1(FOCUS);
   }
   let _ = poster.class_list().add_1(FOCUS);
-  hero::show(poster);
+  hero::show_soon(poster);
   let smooth = |block, inline| {
     let options = ScrollIntoViewOptions::new();
     options.set_behavior(ScrollBehavior::Smooth);
@@ -44,7 +44,12 @@ pub fn focus(poster: &Element) {
     options.set_inline(inline);
     options
   };
-  poster.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Nearest, ScrollLogicalPosition::Center));
+  // Sideways the row jumps one poster (a smooth scroll on every press makes a TV drop frames); only the rows column glides.
+  let instant = ScrollIntoViewOptions::new();
+  instant.set_behavior(ScrollBehavior::Instant);
+  instant.set_block(ScrollLogicalPosition::Nearest);
+  instant.set_inline(ScrollLogicalPosition::Center);
+  poster.scroll_into_view_with_scroll_into_view_options(&instant);
   if let Some(block) = poster.parent_element().and_then(|row| row.parent_element()) {
     block.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Start, ScrollLogicalPosition::Nearest));
   }

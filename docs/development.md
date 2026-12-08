@@ -26,3 +26,10 @@ Individual steps: `build`, `package`, `install <ip>`, `run <ip>`. Everything is 
 ## Look at the TV app in Chrome
 
 `bun run web` builds the app and serves `dist-tv/` at http://localhost:5173/, then opens Chrome. Reload the page after rebuilding (run the command again). Remote keys do not exist in a browser: use the arrow keys; the Back key (exit) only works on the TV. The TMDB token must be saved (Guide, step 4) or exported as `TMDB_TOKEN`, otherwise each row shows an error.
+
+## What the TV needs (found on a QE55S85D, Tizen 9.0)
+
+- **Writes are capped at 4096 bytes.** The TV announces 262044 in the sdb handshake but resets the connection on any larger `WRTE`. `crates/sdb` uses 4096 (`MAX_WRITE`). The `SEND` request is `<path>,<mode>` (mode 33188).
+- **Package id is 10 characters.** `config.xml` uses `NoxenApp01.Noxen` (package `NoxenApp01`); the 9-character `Noxen0001` gave `Load archive info fail [118, -4]`.
+- **Signature layout follows Tizen Studio.** Certificates and `SignatureValue` are base64 with a line break first, lines of 76 characters, and a line break last; one long line gave `Invalid format of certificate in signature [118, -12]`. File names in `Reference URI` are percent-encoded, including `/` as `%2F`.
+- **Failures keep the whole chain.** History shows `a: b: c`, not just the top line.

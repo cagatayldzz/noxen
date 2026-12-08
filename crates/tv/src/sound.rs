@@ -1,10 +1,11 @@
 //! Short interface sounds made with Web Audio (no audio files): a soft tick for moving, a two-note chime for
 //! selecting, a lower note for going back.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use web_sys::{AudioContext, AudioContextState, OscillatorType};
 
 thread_local! {
+  static LAST_MOVE: Cell<f64> = const { Cell::new(-1.0) };
   static CONTEXT: RefCell<Option<AudioContext>> = const { RefCell::new(None) };
 }
 
@@ -23,6 +24,14 @@ pub fn play(cue: Cue) {
       *slot = AudioContext::new().ok();
     }
     let Some(context) = slot.as_ref() else { return };
+    // Holding an arrow key repeats fast; one tick per 80 ms is enough and spares the TV a pile of audio nodes.
+    if matches!(cue, Cue::Move) {
+      let now = context.current_time();
+      if now - LAST_MOVE.get() < 0.08 {
+        return;
+      }
+      LAST_MOVE.set(now);
+    }
     if context.state() == AudioContextState::Suspended {
       let _ = context.resume();
     }

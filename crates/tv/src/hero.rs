@@ -1,7 +1,31 @@
 //! The big banner behind the rows: it shows the backdrop, title and summary of the poster that has focus.
 
-use crate::html::document;
+use crate::html::{document, sleep};
+use std::cell::Cell;
 use wasm_bindgen::JsCast;
+
+/// How long focus must rest on a poster before the banner changes: rapid presses skip the banner work.
+const SETTLE_MS: i32 = 140;
+
+thread_local! {
+  static LATEST: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Updates the banner once focus has rested on `poster` (at once when the banner is empty).
+pub fn show_soon(poster: &web_sys::Element) {
+  let token = LATEST.get() + 1;
+  LATEST.set(token);
+  if is_empty() {
+    return show(poster);
+  }
+  let poster = poster.clone();
+  wasm_bindgen_futures::spawn_local(async move {
+    sleep(SETTLE_MS).await;
+    if LATEST.get() == token && poster.is_connected() {
+      show(&poster);
+    }
+  });
+}
 
 fn set_text(id: &str, text: &str) {
   if let Some(element) = document().and_then(|d| d.get_element_by_id(id)) {
@@ -38,6 +62,7 @@ pub fn is_empty() -> bool {
 
 /// Empties the banner, for a new tab.
 pub fn clear() {
+  LATEST.set(LATEST.get() + 1);
   for id in ["hero-title", "hero-meta", "hero-overview"] {
     set_text(id, "");
   }

@@ -11,13 +11,11 @@ use wasm_bindgen::{prelude::*, JsCast};
 
 const PLAYER: &str = "player";
 const SKIP_SECONDS: f64 = 10.0;
-const VOLUME_STEP: f64 = 0.1;
 
 thread_local! {
   /// The title being played, so it can be marked watched when the player says it ended.
   static PLAYING: RefCell<Option<Title>> = const { RefCell::new(None) };
   static PAUSED: Cell<bool> = const { Cell::new(false) };
-  static VOLUME: Cell<f64> = const { Cell::new(1.0) };
 }
 
 pub fn is_open() -> bool {
@@ -42,9 +40,41 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
   layer.set_inner_html(&format!("<iframe src=\"{}\" allow=\"autoplay; fullscreen\" allowfullscreen></iframe>", escape(&player_url(kind, id, title))));
   let _ = root.append_child(&layer);
   // Keyboard focus stays on this page (the iframe is never focused), so the remote's keys reach `keys.rs` and
-  // control the player through messages: the player itself has no remote navigation.
+  // control the player through messages (`player_menu.rs` for quality, audio and subtitles).
   PAUSED.set(false);
-  VOLUME.set(1.0);
+  // The player lists its qualities, audios and subtitles once it has loaded.
+  if let Some(frame) = document.query_selector("#player iframe").ok().flatten() {
+    let _ = frame.set_attribute("tabindex", "-1");
+    let ask = Closure::<dyn FnMut()>::new(|| {
+      keep_focus();
+      request_state();
+    });
+    let _ = frame.add_event_listener_with_callback("load", ask.as_ref().unchecked_ref());
+    ask.forget();
+  }
+}
+
+/// Takes the keyboard back from the player's frame: the remote's keys must reach `keys.rs`, and once the frame has
+/// focus they never do (the menu then seems dead).
+pub fn keep_focus() {
+  if let Some(frame) =
+    document().and_then(|d| d.query_selector("#player iframe").ok().flatten()).and_then(|f| f.dyn_into::<web_sys::HtmlElement>().ok())
+  {
+    let _ = frame.blur();
+  }
+  if let Some(window) = web_sys::window() {
+    let _ = window.focus();
+  }
+}
+
+/// Asks the player for its state (and to send it again whenever it changes).
+pub fn request_state() {
+  send("vidrift:get-state", &[]);
+}
+
+/// Changes one player setting (`quality`, `audio`, `subtitle`, ...).
+pub fn set(field: &str, value: JsValue) {
+  send("vidrift:set", &[(field, value)]);
 }
 
 /// Listens for messages from the player: its Exit button closes it.
@@ -58,6 +88,7 @@ pub fn listen() {
       Some("vidrift:exit") => close(),
       Some("vidrift:paused") => PAUSED.set(true),
       Some("vidrift:unpaused") => PAUSED.set(false),
+      Some("vidrift:state") => crate::player_menu::update(&event.data()),
       Some("vidrift:ended") => {
         if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
           detail::watched_by_player(title);
@@ -68,12 +99,20 @@ pub fn listen() {
   });
   if let Some(window) = web_sys::window() {
     let _ = window.add_event_listener_with_callback("message", handler.as_ref().unchecked_ref());
+    // The window loses focus when a click or the player's own scripts focus the frame: take it back.
+    let regain = Closure::<dyn FnMut()>::new(|| {
+      if is_open() {
+        keep_focus();
+      }
+    });
+    let _ = window.add_event_listener_with_callback("blur", regain.as_ref().unchecked_ref());
+    regain.forget();
   }
   handler.forget();
 }
 
 /// Sends a command to the player (`vidrift:*` message with extra number fields).
-fn send(kind: &str, fields: &[(&str, f64)]) {
+fn send(kind: &str, fields: &[(&str, JsValue)]) {
   let Some(frame) =
     document().and_then(|d| d.query_selector("#player iframe").ok().flatten()).and_then(|f| f.dyn_into::<web_sys::HtmlIFrameElement>().ok())
   else {
@@ -83,7 +122,7 @@ fn send(kind: &str, fields: &[(&str, f64)]) {
   let message = js_sys::Object::new();
   let _ = js_sys::Reflect::set(&message, &"type".into(), &kind.into());
   for (name, value) in fields {
-    let _ = js_sys::Reflect::set(&message, &(*name).into(), &(*value).into());
+    let _ = js_sys::Reflect::set(&message, &(*name).into(), value);
   }
   let _ = window.post_message(&message, PLAYER_ORIGIN);
 }
@@ -104,14 +143,6 @@ pub fn toggle() {
 /// Left and right: jump back or forward by `direction` times 10 seconds.
 pub fn skip(direction: i32) {
   let seconds = SKIP_SECONDS * f64::from(direction);
-  send("vidrift:skip", &[("seconds", seconds)]);
+  send("vidrift:skip", &[("seconds", seconds.into())]);
   crate::toast::show(&if direction > 0 { format!("+{SKIP_SECONDS:.0} sn  \u{23E9}") } else { format!("\u{23EA}  -{SKIP_SECONDS:.0} sn") });
-}
-
-/// Up and down: volume in steps of 10%.
-pub fn volume(direction: i32) {
-  let volume = (VOLUME.get() + VOLUME_STEP * f64::from(direction)).clamp(0.0, 1.0);
-  VOLUME.set(volume);
-  send("vidrift:set", &[("volume", volume)]);
-  crate::toast::show(&format!("Ses  %{:.0}", volume * 100.0));
 }

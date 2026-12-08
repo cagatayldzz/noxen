@@ -11,6 +11,7 @@ mod keys;
 mod library;
 mod nav;
 mod player;
+mod player_menu;
 mod profile;
 mod search;
 mod sound;

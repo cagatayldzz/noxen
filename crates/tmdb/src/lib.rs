@@ -328,5 +328,5 @@ pub fn player_url(kind: Kind, id: u64, title: &str) -> String {
   };
   let title: String =
     title.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-  format!("{PLAYER_ORIGIN}/embed/{path}?title={title}&brand=NOXEN&exit=1&uiScale=1.5")
+  format!("{PLAYER_ORIGIN}/embed/{path}?title={title}&brand=NOXEN&exit=1&uiScale=1.5&sub=tr")
 }

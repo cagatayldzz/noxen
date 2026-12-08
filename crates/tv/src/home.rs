@@ -10,6 +10,8 @@ use noxen_tmdb::{endpoint_url, parse_titles, Title, SECTIONS};
 use std::cell::Cell;
 
 const SKELETONS: usize = 9;
+/// Posters per row: a TMDB page has 20, and every poster is an image the TV has to decode and keep in memory.
+const MAX_PER_ROW: usize = 14;
 
 thread_local! {
   /// Bumped on every tab change, so rows still loading for the old tab are dropped.
@@ -25,7 +27,8 @@ pub fn render() {
   let Some(root) = document().and_then(|d| d.get_element_by_id("app")) else { return };
   root.set_inner_html(&format!(
     "{}<section class=\"hero\"><div class=\"hero-bg\" id=\"hero-bg\"></div><div class=\"hero-shade\"></div>\
-     <div class=\"hero-copy\"><h1 id=\"hero-title\"></h1><div class=\"hero-meta\" id=\"hero-meta\"></div><p id=\"hero-overview\"></p></div></section>\
+     <div class=\"hero-copy\"><h1 id=\"hero-title\"></h1><div class=\"hero-meta\" id=\"hero-meta\"></div><p id=\"hero-overview\"></p>\
+     <div class=\"hero-cta\"><span class=\"cta-play\">\u{25B6} Aç</span><span class=\"cta-info\">Tamam tuşu</span></div></div></section>\
      <main class=\"rows\" id=\"rows\"></main>",
     nav::header_html()
   ));
@@ -102,7 +105,7 @@ async fn fill_row(generation: u32, index: usize, path: String, keep_empty: bool)
   let Some(row) = document.get_element_by_id(&format!("row-{index}")) else { return };
   match result {
     Ok(titles) => {
-      let cards: String = titles.iter().filter_map(|title| card::html(title, &path, "poster")).collect();
+      let cards: String = titles.iter().filter_map(|title| card::html(title, &path, "poster")).take(MAX_PER_ROW).collect();
       if cards.is_empty() && path.starts_with('@') {
         // An empty personal row is hidden on the home tab and explained on the profile.
         if keep_empty {
