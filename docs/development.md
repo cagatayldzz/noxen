@@ -19,6 +19,8 @@ cargo run -q -- doctor
 cargo run -q -- deploy <tv-ip>   # build + package + install + launch
 ```
 
+The TV app's WebAssembly build is compiled into `<data dir>/build-target/` (not `target/`), so a build started from the Mac app also works when macOS does not let that app write inside `~/Desktop`.
+
 Individual steps: `build`, `package`, `install <ip>`, `run <ip>`. Everything is done by Noxen itself over sdb; no Tizen tools are needed.
 
 ## Look at the TV app in Chrome

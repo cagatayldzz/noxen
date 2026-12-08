@@ -19,8 +19,12 @@ pub fn build_web(root: &Path) -> Result<String> {
   if let Some(token) = crate::settings::tmdb_token() {
     cargo.env("TMDB_TOKEN", token);
   }
+  // The compiler's output goes to the data directory, not into the project: the Mac app may not write to ~/Desktop
+  // (macOS asks per app, and a build started from the app failed with "Operation not permitted" inside `target/`).
+  let target_dir = noxen_storage::data_dir().join("build-target");
+  cargo.env("CARGO_TARGET_DIR", &target_dir);
   log += &step(cargo.current_dir(root).args(["build", "--release", "--locked", "-p", "noxen-tv", "--target", WASM_TARGET]), "cargo build")?;
-  let wasm = root.join("target").join(WASM_TARGET).join("release/noxen_tv.wasm");
+  let wasm = target_dir.join(WASM_TARGET).join("release/noxen_tv.wasm");
   log += &step(
     Command::new("wasm-bindgen").args(["--target", "web", "--no-typescript", "--out-dir"]).arg(dist.join("pkg")).arg(&wasm),
     "wasm-bindgen (install: cargo install wasm-bindgen-cli --version 0.2.129)",
