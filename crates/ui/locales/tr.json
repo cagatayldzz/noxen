@@ -62,6 +62,6 @@
   "findingTv": "Ağda TV aranıyor…",
   "foundTv": "TV bulundu:",
   "foundTvMore": "{} cihaz yanıt verdi; ilki kullanıldı.",
-  "noTvFound": "TV bulunamadı. TV'nin açık ve bu Mac ile aynı Wi-Fi'da olduğunu, Geliştirici Modu'nun bu Mac'in IP'siyle açık olduğunu kontrol et; ya da IP'sini üstteki alana yaz.",
+  "noTvFound": "TV bulunamadı. TV'nin açık ve Geliştirici Modu'nun bu Mac'in IP'siyle açık olduğunu, ayrıca macOS'un Noxen'e yerel ağ izni verdiğini kontrol et (Sistem Ayarları > Gizlilik ve Güvenlik > Yerel Ağ). Ya da TV'nin IP'sini üstteki alana yaz.",
   "macIpUnknown": "bilinmiyor (Mac internete bağlı mı?)"
 }

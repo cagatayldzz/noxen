@@ -62,6 +62,6 @@
   "findingTv": "Searching your network for the TV…",
   "foundTv": "Found the TV:",
   "foundTvMore": "{} devices answered; the first one is used.",
-  "noTvFound": "No TV found. Check that it is on, on the same Wi-Fi as this Mac, and that Developer Mode is on with this Mac's IP; or type its IP at the top.",
+  "noTvFound": "No TV found. Check that it is on with Developer Mode on (and this Mac's IP typed there), and that macOS allows Noxen on the local network (System Settings > Privacy & Security > Local Network). Or type the TV's IP at the top.",
   "macIpUnknown": "unknown (is this Mac online?)"
 }

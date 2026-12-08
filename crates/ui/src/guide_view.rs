@@ -153,7 +153,7 @@ impl Workspace {
           .small()
           .primary()
           .disabled(self.finding)
-          .on_click(cx.listener(|this, _, window, cx| this.find_tv(window, cx)))
+          .on_click(cx.listener(|this, _, window, cx| this.find_tv(false, window, cx)))
           .into_any_element()
       }
       "connect" => self.tv_button("act-connect", &tr(l, "connect"), |ip| Job::Connect { ip }, false, cx).into_any_element(),

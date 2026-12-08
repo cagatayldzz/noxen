@@ -101,6 +101,8 @@ impl Workspace {
       _subscriptions: vec![subscription],
     };
     this.refresh();
+    // The TV is looked for as soon as the app opens, so its address is usually already typed.
+    this.find_tv(true, window, cx);
     this
   }
 
@@ -188,13 +190,17 @@ impl Workspace {
   }
 
   /// Looks for the TV in this Mac's network (Developer Mode on) and types its address in the field at the top.
-  pub(crate) fn find_tv(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+  ///
+  /// `quiet` (the search at startup): no toasts unless the TV is found, and an address already typed stays.
+  pub(crate) fn find_tv(&mut self, quiet: bool, window: &mut Window, cx: &mut Context<Self>) {
     if self.finding {
       return;
     }
     self.finding = true;
     let l = self.language();
-    window.push_notification(Notification::info(tr(l, "findingTv")).id::<Progress>().autohide(false), cx);
+    if !quiet {
+      window.push_notification(Notification::info(tr(l, "findingTv")).id::<Progress>().autohide(false), cx);
+    }
     self.task_find = Some(cx.spawn_in(window, async move |this, cx| {
       let found = cx.background_spawn(async { noxen_sdb::discover::find_tvs() }).await;
       this
@@ -202,11 +208,13 @@ impl Workspace {
           this.finding = false;
           window.remove_notification::<Progress>(cx);
           match found.first() {
+            Some(_) if quiet && !this.tv_ip.read(cx).value().trim().is_empty() => {}
             Some(ip) => {
               this.tv_ip.update(cx, |input, cx| input.set_value(ip.to_string(), window, cx));
               let others = if found.len() > 1 { trf(l, "foundTvMore", &[&found.len().to_string()]) } else { "".into() };
               window.push_notification(Notification::success(format!("{} {ip}. {others}", tr(l, "foundTv"))), cx);
             }
+            None if quiet => {}
             None => window.push_notification(Notification::warning(tr(l, "noTvFound")), cx),
           }
           cx.notify();
