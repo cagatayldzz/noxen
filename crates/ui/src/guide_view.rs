@@ -142,6 +142,14 @@ impl Workspace {
       .children(body)
   }
 
+  fn token_row(&mut self, l: noxen_storage::Language, cx: &mut Context<Self>) -> impl IntoElement {
+    h_flex()
+      .gap_2()
+      .child(div().w_80().child(Input::new(&self.token).small()))
+      .child(Button::new("act-token-save").label(tr(l, "save")).small().primary().on_click(cx.listener(|this, _, _, cx| this.save_token(cx))))
+      .child(Button::new("act-token-open").label(tr(l, "openTmdb")).small().ghost().on_click(cx.listener(|_, _, _, cx| cx.open_url(TMDB_API_PAGE))))
+  }
+
   fn step_actions(&mut self, id: &'static str, cx: &mut Context<Self>) -> AnyElement {
     let l = self.language();
     match id {
@@ -159,12 +167,11 @@ impl Workspace {
             .on_click(cx.listener(|this, _, _, cx| this.import_certificate(cx))),
         )
         .into_any_element(),
-      "token" => h_flex()
-        .gap_2()
-        .child(div().w_80().child(Input::new(&self.token).small()))
-        .child(Button::new("act-token-save").label(tr(l, "save")).small().primary().on_click(cx.listener(|this, _, _, cx| this.save_token(cx))))
-        .child(Button::new("act-token-open").label(tr(l, "openTmdb")).small().ghost().on_click(cx.listener(|_, _, _, cx| cx.open_url(TMDB_API_PAGE))))
-        .into_any_element(),
+      "token" => {
+        let saved = self.steps.iter().any(|step| step.id == "token" && step.done);
+        let note = saved.then(|| div().text_sm().text_color(colors(cx).text_secondary).child(tr(l, "tokenSaved")));
+        v_flex().gap_2().children(note).child(self.token_row(l, cx)).into_any_element()
+      }
       "developer" => {
         let label = if self.finding { tr(l, "findingTv") } else { tr(l, "findTv") };
         Button::new("act-find-tv")

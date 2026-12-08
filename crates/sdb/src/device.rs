@@ -18,6 +18,9 @@ const SYNC_CHUNK: usize = 64 * 1024;
 const MAX_WRITE: usize = 4096;
 /// Regular file, rw-r--r-- (0o100644).
 const FILE_MODE: u32 = 0o100644;
+/// Tries at the handshake and the pause between them.
+const HANDSHAKE_ATTEMPTS: u32 = 5;
+const HANDSHAKE_PAUSE: Duration = Duration::from_secs(3);
 const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The `key:value` lines of the `capability:` service.
@@ -49,8 +52,20 @@ struct Channel {
 
 impl Device {
   /// Connects to the TV at `host` (an address or name) on the sdb port.
+  ///
+  /// Right after another sdb session ends, the TV resets new connections for a few seconds; the handshake is tried
+  /// again, a few times, before it counts as failed. An unreachable TV fails at once.
   pub fn connect(host: &str) -> Result<Self> {
-    Self::connect_to((host, SDB_PORT))
+    let mut attempt = 1;
+    loop {
+      match Self::connect_to((host, SDB_PORT)) {
+        Err(error) if attempt < HANDSHAKE_ATTEMPTS && format!("{error:#}").contains("sdb handshake") => {
+          attempt += 1;
+          std::thread::sleep(HANDSHAKE_PAUSE);
+        }
+        result => return result,
+      }
+    }
   }
 
   pub fn connect_to(address: impl ToSocketAddrs) -> Result<Self> {

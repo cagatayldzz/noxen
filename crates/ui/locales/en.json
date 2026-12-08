@@ -27,6 +27,7 @@
   "checkAgain": "Check again",
   "openDownloadPage": "Open download page",
   "openTmdb": "Open TMDB",
+  "tokenSaved": "The token is saved on this Mac and used by every build, so you do not enter it again. Paste a new one only to replace it.",
   "save": "Save",
   "connect": "Connect",
   "deploy": "Deploy",

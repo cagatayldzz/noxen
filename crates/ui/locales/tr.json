@@ -27,6 +27,7 @@
   "checkAgain": "Tekrar kontrol et",
   "openDownloadPage": "İndirme sayfasını aç",
   "openTmdb": "TMDB'yi aç",
+  "tokenSaved": "Token bu Mac'te kayıtlı ve her derlemede kullanılıyor, tekrar girmen gerekmez. Yalnızca değiştirmek istersen yenisini yapıştır.",
   "save": "Kaydet",
   "connect": "Bağlan",
   "deploy": "Yükle ve Çalıştır",
