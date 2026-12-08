@@ -44,12 +44,15 @@ pub struct Workspace {
   /// Name of the step that is running; steps run one at a time.
   pub(crate) running: Option<&'static str>,
   window: AnyWindowHandle,
+  /// True while the network is searched for the TV.
+  pub(crate) finding: bool,
   pub(crate) tv_ip: Entity<InputState>,
   pub(crate) token: Entity<InputState>,
   pub(crate) cert_folder: Entity<InputState>,
   pub(crate) language_select: Entity<SelectState<Vec<SharedString>>>,
   root: PathBuf,
   task: Option<Task<()>>,
+  task_find: Option<Task<()>>,
   _subscriptions: Vec<Subscription>,
 }
 
@@ -85,12 +88,14 @@ impl Workspace {
       selected: 0,
       running: None,
       window: window.window_handle(),
+      finding: false,
       tv_ip,
       token,
       cert_folder,
       language_select,
       root,
       task: None,
+      task_find: None,
       _subscriptions: vec![subscription],
     };
     this.refresh();
@@ -171,6 +176,34 @@ impl Workspace {
       window.push_notification(Notification::warning(tr(self.language(), "tvIpNeeded")), cx);
     }
     ip
+  }
+
+  /// Looks for the TV in this Mac's network (Developer Mode on) and types its address in the field at the top.
+  pub(crate) fn find_tv(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    if self.finding {
+      return;
+    }
+    self.finding = true;
+    let l = self.language();
+    window.push_notification(Notification::info(tr(l, "findingTv")), cx);
+    self.task_find = Some(cx.spawn_in(window, async move |this, cx| {
+      let found = cx.background_spawn(async { noxen_sdb::discover::find_tvs() }).await;
+      this
+        .update_in(cx, |this, window, cx| {
+          this.finding = false;
+          match found.first() {
+            Some(ip) => {
+              this.tv_ip.update(cx, |input, cx| input.set_value(ip.to_string(), window, cx));
+              let others = if found.len() > 1 { trf(l, "foundTvMore", &[&found.len().to_string()]) } else { "".into() };
+              window.push_notification(Notification::success(format!("{} {ip}. {others}", tr(l, "foundTv"))), cx);
+            }
+            None => window.push_notification(Notification::warning(tr(l, "noTvFound")), cx),
+          }
+          cx.notify();
+        })
+        .ok();
+    }));
+    cx.notify();
   }
 
   /// Imports the certificate folder typed in the guide.

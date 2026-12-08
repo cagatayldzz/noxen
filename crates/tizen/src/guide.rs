@@ -42,7 +42,7 @@ pub fn steps(entries: &[Entry]) -> Vec<Step> {
     Step {
       id: "developer",
       title: "Turn on Developer Mode on the TV",
-      detail: "TV: Apps, press 1 2 3 4 5 on the remote, switch Developer Mode on, enter this Mac's IP address, restart the TV. Then type the TV's IP in the field above.",
+      detail: "TV: Apps, press 1 2 3 4 5 on the remote, switch Developer Mode on, enter this Mac's IP address, restart the TV. Then press \"Find the TV\" (or read its IP in the TV's network settings) so the field above has its address.",
       done: succeeded(entries, "connect"),
     },
     Step { id: "connect", title: "Connect to the TV", detail: "Press Connect. The TV must be on the same network.", done: succeeded(entries, "connect") },

@@ -9,7 +9,8 @@
 ## TV Developer Mode
 
 1. Apps screen on the TV, press `1 2 3 4 5` on the remote, switch Developer Mode on, enter this Mac's IP, reboot the TV.
-2. `cargo run -q -- connect <tv-ip>` shows the TV's platform version and DUID (sdb port 26101).
+2. The Mac app's Guide shows this Mac's IP and has a "Find the TV" button: it checks the Mac's /24 network for hosts with sdb port 26101 open (`noxen_sdb::discover`) and types the address in the TV field. By hand: TV Settings > All Settings > Connection > Network > Network Status > IP Settings.
+3. `cargo run -q -- connect <tv-ip>` shows the TV's platform version and DUID (sdb port 26101).
 
 ## Daily loop
 

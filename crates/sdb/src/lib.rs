@@ -4,6 +4,7 @@
 //! (`command, arg0, arg1, length, checksum, magic`) followed by the payload.
 
 mod device;
+pub mod discover;
 mod wire;
 
 pub use device::{Capability, Device, SDB_PORT};

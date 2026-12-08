@@ -4708,6 +4708,7 @@ dependencies = [
  "gpui-kit",
  "gpui-kit-assets",
  "noxen-activity",
+ "noxen-sdb",
  "noxen-storage",
  "noxen-tizen",
  "serde_json",

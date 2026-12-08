@@ -12,7 +12,7 @@ use gpui_kit::{
     h_flex,
     input::Input,
     scroll::ScrollableElement as _,
-    v_flex, Sizable as _,
+    v_flex, Disableable as _, Sizable as _,
   },
   prelude::FluentBuilder as _,
   *,
@@ -92,7 +92,13 @@ impl Workspace {
       (tr(l, "todo"), c.text_secondary)
     };
     let title = tr(l, &format!("step_{}_title", step.id));
-    let detail = tr(l, &format!("step_{}_detail", step.id));
+    let detail = if step.id == "developer" {
+      // The TV asks for this Mac's address in its Developer Mode box, so it is told here.
+      let mac = noxen_sdb::discover::local_ip().map_or_else(|| tr(l, "macIpUnknown").to_string(), |ip| ip.to_string());
+      trf(l, "step_developer_detail", &[&mac])
+    } else {
+      tr(l, &format!("step_{}_detail", step.id))
+    };
     card(cx, current).when(step.done, |d| d.opacity(0.8)).child(badge).child(
       v_flex()
         .flex_1()
@@ -133,6 +139,16 @@ impl Workspace {
         .child(Button::new("act-token-save").label(tr(l, "save")).small().primary().on_click(cx.listener(|this, _, _, cx| this.save_token(cx))))
         .child(Button::new("act-token-open").label(tr(l, "openTmdb")).small().ghost().on_click(cx.listener(|_, _, _, cx| cx.open_url(TMDB_API_PAGE))))
         .into_any_element(),
+      "developer" => {
+        let label = if self.finding { tr(l, "findingTv") } else { tr(l, "findTv") };
+        Button::new("act-find-tv")
+          .label(label)
+          .small()
+          .primary()
+          .disabled(self.finding)
+          .on_click(cx.listener(|this, _, window, cx| this.find_tv(window, cx)))
+          .into_any_element()
+      }
       "connect" => self.tv_button("act-connect", &tr(l, "connect"), |ip| Job::Connect { ip }, false, cx).into_any_element(),
       "deploy" => self.tv_button("act-deploy", &tr(l, "deploy"), |ip| Job::Deploy { ip }, true, cx).into_any_element(),
       _ => div().into_any_element(),
