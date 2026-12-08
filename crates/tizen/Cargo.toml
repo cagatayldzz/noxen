@@ -20,7 +20,10 @@ noxen-storage.workspace = true
 noxen-wgt.workspace = true
 noxen-cert.workspace = true
 noxen-sdb.workspace = true
+noxen-tmdb.workspace = true
 anyhow.workspace = true
+serde_json.workspace = true
+ureq = "3"
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -34,6 +34,12 @@ pub fn steps(entries: &[Entry]) -> Vec<Step> {
       done: settings::tmdb_token().is_some(),
     },
     Step {
+      id: "account",
+      title: "Connect your TMDB account",
+      detail: "Press the button, approve on themoviedb.org. The TV then starts signed in after every install.",
+      done: crate::account::session_json().is_some(),
+    },
+    Step {
       id: "developer",
       title: "Turn on the TV's Developer Mode",
       detail: "TV: Apps, press 1 2 3 4 5, switch Developer Mode on, enter this Mac's IP, restart the TV, then press Find the TV.",

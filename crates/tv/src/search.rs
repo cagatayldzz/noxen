@@ -50,8 +50,12 @@ async fn suggest(generation: u32) {
   let Ok(titles) = result else {
     return set_results(EMPTY_HINT);
   };
-  let cards: String =
-    titles.iter().filter(|title| title.is_playable()).filter_map(|title| card::html(title, TRENDING, "poster")).take(PER_ROW + 2).collect();
+  let cards: String = titles
+    .iter()
+    .filter(|title| title.is_playable())
+    .filter_map(|title| card::html(title, TRENDING, card::Style::Poster))
+    .take(PER_ROW + 2)
+    .collect();
   set_results(&format!(
     "{EMPTY_HINT}\
      <section class=\"row-block\"><h2>Bugün trend</h2><div class=\"row\">{cards}</div></section>"
@@ -137,7 +141,7 @@ async fn run(generation: u32, query: String) {
   match result {
     Ok(titles) => {
       let cards: Vec<String> =
-        titles.iter().filter(|title| title.is_playable()).filter_map(|title| card::html(title, "", "poster")).take(MAX_RESULTS).collect();
+        titles.iter().filter(|title| title.is_playable()).filter_map(|title| card::html(title, "", card::Style::Poster)).take(MAX_RESULTS).collect();
       if cards.is_empty() {
         set_results(&format!("<p class=\"hint\">\u{201C}{}\u{201D} için sonuç bulunamadı.</p>", escape(&query)));
       } else {

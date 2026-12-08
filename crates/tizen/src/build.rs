@@ -20,6 +20,10 @@ pub fn build_web(root: &Path) -> Result<String> {
   if let Some(token) = crate::settings::tmdb_token() {
     cargo.env("TMDB_TOKEN", token);
   }
+  // The connected TMDB account goes into the build, so a reinstall never leaves the TV signed out.
+  if let Some(session) = crate::account::session_json() {
+    cargo.env("TMDB_SESSION", session);
+  }
   // The compiler's output goes to the data directory, not into the project: the Mac app may not write to ~/Desktop
   // (macOS asks per app, and a build started from the app failed with "Operation not permitted" inside `target/`).
   let target_dir = noxen_storage::data_dir().join("build-target");

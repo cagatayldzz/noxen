@@ -71,7 +71,9 @@ impl Workspace {
     // The workspace root: the Cargo workspace this executable was built from.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap_or_default();
     let tv_ip = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tvIpPlaceholder")));
-    let token = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tmdbTokenPlaceholder")));
+    // The saved token is already in the box (hidden), so it never looks like it has to be typed again.
+    let saved_token = settings::tmdb_token().unwrap_or_default();
+    let token = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "tmdbTokenPlaceholder")).masked(true).default_value(saved_token));
     let cert_folder = cx.new(|cx| InputState::new(window, cx).placeholder(tr(l, "certFolderPlaceholder")));
     let names: Vec<SharedString> = Language::ALL.iter().map(|language| SharedString::new_static(language.native_name())).collect();
     let selected_language = Language::ALL.iter().position(|language| *language == settings.language).map(IndexPath::new);

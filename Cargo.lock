@@ -4676,8 +4676,11 @@ dependencies = [
  "noxen-cert",
  "noxen-sdb",
  "noxen-storage",
+ "noxen-tmdb",
  "noxen-wgt",
+ "serde_json",
  "tempfile",
+ "ureq",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 //! The steps of the Mac workflow as values, so the CLI and the Mac app run and record them the same way.
 
-use crate::{build, certificate, doctor, settings, tv};
+use crate::{account, build, certificate, doctor, settings, tv};
 use anyhow::Result;
 use noxen_activity::Entry;
 use std::path::{Path, PathBuf};
@@ -18,6 +18,8 @@ pub enum Job {
   CreateCertificate {
     ip: String,
   },
+  /// Connect the TMDB account: approve on themoviedb.org in the browser; every build then carries the session.
+  TmdbLogin,
   Package,
   Connect {
     ip: String,
@@ -41,6 +43,7 @@ impl Job {
       Job::Build => "build",
       Job::Certificate { .. } => "certificate",
       Job::CreateCertificate { .. } => "create-certificate",
+      Job::TmdbLogin => "tmdb-login",
       Job::Package => "package",
       Job::Connect { .. } => "connect",
       Job::Install { .. } => "install",
@@ -70,6 +73,7 @@ impl Job {
         Ok(format!("certificate imported from {}\n", folder.display()))
       }
       Job::CreateCertificate { ip } => certificate::create(ip),
+      Job::TmdbLogin => account::connect(),
       Job::Package => tv::package(root),
       Job::Connect { ip } => tv::connect(ip),
       Job::Install { ip } => tv::install(root, ip),

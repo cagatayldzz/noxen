@@ -88,7 +88,13 @@ pub fn listen() {
       Some("vidrift:exit") => close(),
       Some("vidrift:paused") => PAUSED.set(true),
       Some("vidrift:unpaused") => PAUSED.set(false),
-      Some("vidrift:state") => crate::player_menu::update(&event.data()),
+      Some("vidrift:state") => {
+        // The player says whether it is paused; the flag follows it instead of guessing from key presses.
+        if let Some(paused) = js_sys::Reflect::get(&event.data(), &"paused".into()).ok().and_then(|value| value.as_bool()) {
+          PAUSED.set(paused);
+        }
+        crate::player_menu::update(&event.data());
+      }
       Some("vidrift:ended") => {
         if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
           detail::watched_by_player(title);
@@ -127,17 +133,21 @@ fn send(kind: &str, fields: &[(&str, JsValue)]) {
   let _ = window.post_message(&message, PLAYER_ORIGIN);
 }
 
-/// Enter: pause or resume.
+/// Enter: pause or resume, whichever the player is not doing. The flag is not flipped here: the player reports its
+/// real state (`vidrift:paused`, `vidrift:unpaused`), and it is asked again a moment after the command, so a command
+/// the player ignored cannot leave the flag wrong and make the next press do the opposite.
 pub fn toggle() {
   if PAUSED.get() {
     send("vidrift:play", &[]);
-    PAUSED.set(false);
     crate::toast::show("\u{25B6}  Oynatılıyor");
   } else {
     send("vidrift:pause", &[]);
-    PAUSED.set(true);
     crate::toast::show("\u{23F8}  Duraklatıldı");
   }
+  wasm_bindgen_futures::spawn_local(async {
+    crate::html::sleep(300).await;
+    request_state();
+  });
 }
 
 /// Left and right: jump back or forward by `direction` times 10 seconds.

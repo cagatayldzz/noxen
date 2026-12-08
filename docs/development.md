@@ -33,3 +33,7 @@ Individual steps: `build`, `package`, `install <ip>`, `run <ip>`. Everything is 
 - **Package id is 10 characters.** `config.xml` uses `NoxenApp01.Noxen` (package `NoxenApp01`); the 9-character `Noxen0001` gave `Load archive info fail [118, -4]`.
 - **Signature layout follows Tizen Studio.** Certificates and `SignatureValue` are base64 with a line break first, lines of 76 characters, and a line break last; one long line gave `Invalid format of certificate in signature [118, -12]`. File names in `Reference URI` are percent-encoded, including `/` as `%2F`.
 - **Failures keep the whole chain.** History shows `a: b: c`, not just the top line.
+
+## TMDB account across installs
+
+A reinstall can clear the app's storage on the TV, which signed the account out every time. Guide step "Connect your TMDB account" (or `noxen tmdb-login`) approves a request token on themoviedb.org in the browser and keeps the session in `<data dir>/tmdb_session.json`. Builds embed it as `TMDB_SESSION`; the TV uses it when its own storage has no session. Signing out on the TV sets a flag so the embedded account does not sign it back in.

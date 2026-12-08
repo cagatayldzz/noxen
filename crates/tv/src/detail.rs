@@ -27,7 +27,6 @@ struct Seed {
   meta: String,
   overview: String,
   backdrop: String,
-  poster: Option<String>,
 }
 
 impl Seed {
@@ -42,7 +41,6 @@ impl Seed {
       meta: get("meta"),
       overview: get("overview"),
       backdrop: get("backdrop"),
-      poster: Some(get("poster")).filter(|poster| !poster.is_empty()),
     })
   }
 }
@@ -148,20 +146,17 @@ fn open_similar(card: &Element) {
 }
 
 fn shell(seed: &Seed) -> String {
-  let poster =
-    seed.poster.as_deref().map(|src| format!("<img class=\"d-poster\" id=\"d-poster\" src=\"{}\" alt=\"\">", escape(src))).unwrap_or_default();
   format!(
     "<div class=\"d-bg\" id=\"d-bg\" style=\"background-image:url({})\"></div><div class=\"d-shade\"></div>\
-     <div class=\"d-body\">{poster}<div class=\"d-info\">\
-     <h1>{}</h1><div class=\"d-tagline\" id=\"d-tagline\"></div><div class=\"d-meta\" id=\"d-meta\">{}</div>\
-     <div class=\"d-genres\" id=\"d-genres\"></div><p class=\"d-overview\" id=\"d-overview\">{}</p>\
-     <div class=\"d-cast\" id=\"d-cast\"></div>\
+     <div class=\"d-body\"><div class=\"d-left\"><div class=\"d-brand\">NOXEN</div><h1>{}</h1>\
      <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>\
      <div class=\"d-button\" data-action=\"watched\"></div><div class=\"d-button\" data-action=\"favorite\"></div>\
      <div class=\"d-button\" data-action=\"watchlist\"></div><div class=\"d-button\" data-action=\"rate\"></div>\
-     <div class=\"d-button\" data-action=\"back\">\u{2190}&nbsp; Geri</div></div>\
-     </div></div>\
-     <section class=\"d-similar\" id=\"d-similar\" hidden><h2>Benzer yapımlar</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section>",
+     <div class=\"d-button\" data-action=\"back\">\u{2190}&nbsp; Geri</div></div></div>\
+     <div class=\"d-info\"><div class=\"d-tagline\" id=\"d-tagline\"></div><div class=\"d-meta\" id=\"d-meta\">{}</div>\
+     <p class=\"d-overview\" id=\"d-overview\">{}</p><div class=\"d-genres\" id=\"d-genres\"></div>\
+     <div class=\"d-cast\" id=\"d-cast\"></div></div></div>\
+     <section class=\"d-similar\" id=\"d-similar\" hidden><h2>İlgili</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section>",
     escape(&seed.backdrop),
     escape(&seed.title),
     escape(&seed.meta),
@@ -217,7 +212,7 @@ fn fill(details: &Details, kind: Kind) {
     let _ = background.set_attribute("style", &format!("background-image:url({})", image_url(path, "w1280")));
   }
   let list_path = if kind == Kind::Tv { "/tv" } else { "/movie" };
-  let cards: String = details.recommendations().iter().filter_map(|title| card::html(title, list_path, "rec")).take(SIMILAR).collect();
+  let cards: String = details.recommendations().iter().filter_map(|title| card::html(title, list_path, card::Style::Rec)).take(SIMILAR).collect();
   if !cards.is_empty() {
     set_html("d-recs", &cards);
     if let Some(section) = document().and_then(|d| d.get_element_by_id("d-similar")) {

@@ -172,6 +172,7 @@ impl Workspace {
         let note = saved.then(|| div().text_sm().text_color(colors(cx).text_secondary).child(tr(l, "tokenSaved")));
         v_flex().gap_2().children(note).child(self.token_row(l, cx)).into_any_element()
       }
+      "account" => self.job_button("act-account", &tr(l, "connectTmdb"), Job::TmdbLogin, true, cx).into_any_element(),
       "developer" => {
         let label = if self.finding { tr(l, "findingTv") } else { tr(l, "findTv") };
         Button::new("act-find-tv")

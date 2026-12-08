@@ -1,10 +1,33 @@
 //! Focus on posters: which one is focused, moving between rows and columns, and keeping it on screen.
 
 use crate::{hero, html::document};
+use std::cell::Cell;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
 
 const FOCUS: &str = "focus";
+
+thread_local! {
+  /// True once the user has moved focus on this page; until then the first poster keeps it.
+  static MOVED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A new page starts untouched: focus will settle on its first poster.
+pub fn reset() {
+  MOVED.set(false);
+}
+
+/// Rows load in any order. Until the user moves, focus stays on the first poster in page order, so a row that
+/// loads late at the top still gets it and the page never starts scrolled down.
+pub fn settle() {
+  if MOVED.get() {
+    return ensure();
+  }
+  let Some(first) = document().and_then(|d| d.query_selector(".poster").ok().flatten()) else { return };
+  if current().as_ref() != Some(&first) {
+    focus(&first);
+  }
+}
 
 pub fn current() -> Option<Element> {
   document()?.query_selector(".poster.focus").ok().flatten()
@@ -100,6 +123,7 @@ pub fn step(rows: i32, columns: i32) -> bool {
   };
   match target {
     Some(target) => {
+      MOVED.set(true);
       focus(&target);
       true
     }
