@@ -87,6 +87,7 @@ impl Job {
 
   /// Executes the step and appends the result to the history in `data_dir`.
   pub fn run_recorded(&self, root: &Path, data_dir: &Path) -> Entry {
-    noxen_activity::record(data_dir, self.name(), || self.execute(root))
+    // `{:#}` prints the whole chain ("cannot copy the package: the TV refused the file: ..."), not only the top line.
+    noxen_activity::record(data_dir, self.name(), || self.execute(root).map_err(|error| format!("{error:#}")))
   }
 }

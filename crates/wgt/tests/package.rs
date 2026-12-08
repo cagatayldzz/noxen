@@ -54,7 +54,7 @@ fn package_holds_every_file_and_both_signatures() {
 fn verify(document: &str, entries: &[(String, Vec<u8>)]) {
   let signed_info = between(document, "<SignedInfo>", "</SignedInfo>");
   let canonical = format!("<SignedInfo xmlns=\"http://www.w3.org/2000/09/xmldsig#\">{signed_info}</SignedInfo>");
-  let value = STANDARD.decode(between(document, "<SignatureValue>", "</SignatureValue>")).unwrap();
+  let value = STANDARD.decode(between(document, "<SignatureValue>", "</SignatureValue>").replace('\n', "")).unwrap();
   let key = load_profile(fixtures()).unwrap().author.public_key();
   VerifyingKey::<Sha256>::new(key).verify(canonical.as_bytes(), &Signature::try_from(value.as_slice()).unwrap()).unwrap();
   let mut checked = 0;
@@ -63,7 +63,7 @@ fn verify(document: &str, entries: &[(String, Vec<u8>)]) {
     if name == "#prop" {
       continue;
     }
-    let decoded = name.replace("%20", " ");
+    let decoded = name.replace("%20", " ").replace("%2F", "/");
     let (_, data) = entries.iter().find(|(entry, _)| *entry == decoded).unwrap_or_else(|| panic!("{decoded} is not in the package"));
     assert_eq!(between(reference, "<DigestValue>", "</DigestValue>"), STANDARD.encode(Sha256::digest(data)), "digest of {decoded}");
     checked += 1;

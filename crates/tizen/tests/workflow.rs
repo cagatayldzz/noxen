@@ -30,7 +30,7 @@ fn reads_the_token_from_dotenv_text() {
 #[test]
 fn finds_the_application_id_in_config_xml() {
   let config = include_str!("../../../web/config.xml");
-  assert_eq!(app_id(config).as_deref(), Some("Noxen0001.Noxen"));
+  assert_eq!(app_id(config).as_deref(), Some("NoxenApp01.Noxen"));
   assert_eq!(app_id("<widget/>"), None);
 }
 

@@ -13,6 +13,11 @@ pub const SDB_PORT: u16 = 26101;
 const CLIENT_VERSION: u32 = 0x0100_0000;
 const FIRST_CHANNEL: u32 = b'a' as u32 + 1;
 const SYNC_CHUNK: usize = 64 * 1024;
+/// The largest message the TV takes in one write. A QE55S85D (Tizen 9.0) announces 262044 in its handshake but resets the
+/// connection on anything above 4096, so that is the cap.
+const MAX_WRITE: usize = 4096;
+/// Regular file, rw-r--r-- (0o100644).
+const FILE_MODE: u32 = 0o100644;
 const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The `key:value` lines of the `capability:` service.
@@ -62,7 +67,7 @@ impl Device {
         .context("the TV did not answer the sdb handshake (is Developer Mode on, and does it list this Mac's IP?)")?;
       match message.command {
         Command::Cnxn => {
-          device.max_data = (message.arg1 as usize).clamp(256, SYNC_CHUNK);
+          device.max_data = (message.arg1 as usize).clamp(256, MAX_WRITE);
           device.banner = String::from_utf8_lossy(&message.data).trim_end_matches('\0').to_string();
           return Ok(device);
         }
@@ -145,9 +150,11 @@ impl Device {
   pub fn push(&mut self, data: &[u8], remote_path: &str) -> Result<()> {
     let channel = self.open("sync:")?;
     let mut stream = Vec::new();
+    // As in adb's sync protocol, the SEND request names the path and the file mode: "<path>,<mode>".
+    let target = format!("{remote_path},{FILE_MODE}");
     stream.extend_from_slice(b"SEND");
-    stream.extend_from_slice(&(remote_path.len() as u32).to_le_bytes());
-    stream.extend_from_slice(remote_path.as_bytes());
+    stream.extend_from_slice(&(target.len() as u32).to_le_bytes());
+    stream.extend_from_slice(target.as_bytes());
     for chunk in data.chunks(SYNC_CHUNK) {
       stream.extend_from_slice(b"DATA");
       stream.extend_from_slice(&(chunk.len() as u32).to_le_bytes());

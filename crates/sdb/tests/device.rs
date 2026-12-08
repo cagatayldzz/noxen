@@ -95,7 +95,7 @@ fn push_sends_the_path_the_data_and_done_in_chunks() {
   let stream = pushed.lock().unwrap().clone();
   assert_eq!(&stream[..4], b"SEND");
   let path_length = u32::from_le_bytes(stream[4..8].try_into().unwrap()) as usize;
-  assert_eq!(&stream[8..8 + path_length], b"/opt/usr/apps/tmp/install-package.wgt");
+  assert_eq!(&stream[8..8 + path_length], b"/opt/usr/apps/tmp/install-package.wgt,33188");
   let mut rest = &stream[8 + path_length..];
   let mut received = Vec::new();
   while rest.starts_with(b"DATA") {

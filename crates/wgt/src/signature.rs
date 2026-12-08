@@ -49,9 +49,17 @@ impl Role {
 }
 
 /// Percent-encodes a file name for a `Reference URI` (slashes stay).
+/// Base64 the way Tizen Studio writes it: a line break first, lines of 76 characters, a line break last. The TV's reader
+/// refuses a certificate on one line ("Invalid format of certificate in signature").
+fn wrapped(data: &[u8]) -> String {
+  let encoded = STANDARD.encode(data);
+  let lines: Vec<&str> = encoded.as_bytes().chunks(76).map(|chunk| std::str::from_utf8(chunk).unwrap_or_default()).collect();
+  format!("\n{}\n", lines.join("\n"))
+}
+
 fn uri(path: &str) -> String {
   path.bytes().fold(String::new(), |mut out, byte| {
-    if byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte) {
+    if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
       out.push(byte as char);
     } else {
       out.push_str(&format!("%{byte:02X}"));
@@ -104,13 +112,13 @@ fn signed_info(role: &Role, files: &[(String, Vec<u8>)], apex_namespace: bool) -
 pub(crate) fn sign(role: Role, files: &[(String, Vec<u8>)], identity: &Identity) -> String {
   let to_sign = signed_info(&role, files, true);
   let value = SigningKey::<Sha256>::new(identity.key.clone()).sign(to_sign.as_bytes());
-  let certificates: String = identity.chain.iter().map(|der| format!("<X509Certificate>{}</X509Certificate>", STANDARD.encode(der))).collect();
+  let certificates: String = identity.chain.iter().map(|der| format!("<X509Certificate>{}</X509Certificate>", wrapped(der))).collect();
   format!(
     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><Signature xmlns=\"{DSIG}\" Id=\"{}\">{}<SignatureValue>{}</SignatureValue>\
      <KeyInfo><X509Data>{certificates}</X509Data></KeyInfo>{}</Signature>",
     role.id(),
     signed_info(&role, files, false),
-    STANDARD.encode(value.to_bytes()),
+    wrapped(&value.to_bytes()),
     properties(&role, false)
   )
 }
