@@ -18,7 +18,8 @@ Workspace: `apps/*` (executables), `crates/*` (libraries), `web/` (static Tizen 
 - `apps/noxen-mac`: thin Mac app (`Noxen`, GPUI Kit) that shows the history of work done on this Mac; logic in `crates/app` and `crates/ui`. Verify UI changes by running it (`bun run wizard`).
 - `crates/activity`: JSONL history of steps, written by both the CLI and the Mac app.
 - `crates/storage`: data directory and `settings.json` (language, theme).
-- `crates/tizen`: the workflow (web build, certificate import, package, install, launch) as `Job` values. No Tizen Studio: it uses `crates/wgt` and `crates/sdb`.
+- `crates/cert`: makes the Samsung certificate (sign-in listener, CSRs, PKCS#12 files); the server calls cannot be tested without a real Samsung account.
+- `crates/tizen`: the workflow (web build, certificate creation and import, package, install, launch) as `Job` values. No Tizen Studio: it uses `crates/wgt` and `crates/sdb`.
 - `crates/wgt`: builds the `.wgt` and signs it (W3C widget XML signatures: `author-signature.xml`, `signature1.xml`) with the author and distributor PKCS#12 files.
 - `crates/sdb`: sdb client over TCP 26101 (capability, shell, sync push); install is `0 vd_appinstall`, launch `0 was_execute`.
 - `crates/tmdb`: TMDB types and URL builders, no I/O, so it is testable natively.
@@ -53,4 +54,4 @@ Look follows AppForge: activity bar, Primer palette in `crates/ui/src/theme.rs`,
 
 # Certificate
 
-The Samsung developer certificate is made once with Apps2Samsung (not Tizen Studio) and imported into `<data dir>/certificate/` (`author.p12`, `distributor.p12`, `password.txt`). Signing and install are written from public descriptions and tested against a fake sdbd and self-made keys; whether a real TV accepts the output is only known after the first real Deploy. Report what the TV prints on failure (`install_failure_reason` maps the codes).
+The Samsung developer certificate is made once by Noxen itself (`crates/cert`: Samsung sign-in in the browser, CSRs to Samsung's certificate server; no Tizen Studio, no other tool; a folder from Apps2Samsung or Tizen Studio can still be imported) and kept in `<data dir>/certificate/` (`author.p12`, `distributor.p12`, `password.txt`). Signing and install are written from public descriptions and tested against a fake sdbd and self-made keys; whether a real TV accepts the output is only known after the first real Deploy. Report what the TV prints on failure (`install_failure_reason` maps the codes).

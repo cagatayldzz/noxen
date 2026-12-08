@@ -30,10 +30,20 @@ pub fn connect(ip: &str) -> Result<String> {
   Ok(format!("connected: {}\nplatform_version: {}\nDUID: {}\n", device.banner, capability.get("platform_version").unwrap_or("unknown"), duid.trim()))
 }
 
+/// The TV's DUID: the certificate must name it.
+pub fn duid(ip: &str) -> Result<String> {
+  let mut device = Device::connect(ip)?;
+  let duid = device.shell("0 getduid")?.trim().to_string();
+  if duid.is_empty() {
+    bail!("the TV returned no DUID");
+  }
+  Ok(duid)
+}
+
 /// Packages and signs `dist/` into `dist-wgt/Noxen.wgt` with the imported certificate.
 pub fn package(root: &Path) -> Result<String> {
   let profile = noxen_wgt::load_profile(&settings::certificate_dir())
-    .context("no usable certificate: get one with Apps2Samsung and import it (Guide, step 2)")?;
+    .context("no usable certificate: create one in the Guide, step 2 (or: noxen create-certificate <tv-ip>)")?;
   let output = root.join("dist-wgt").join(WGT_NAME);
   noxen_wgt::package(&root.join("dist"), &output, &profile)?;
   Ok(format!("signed package: {} ({} bytes)\n", output.display(), std::fs::metadata(&output)?.len()))

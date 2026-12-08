@@ -24,7 +24,7 @@ pub fn run() -> Vec<Check> {
     Check {
       name: "Samsung certificate",
       ok: crate::settings::has_certificate(),
-      hint: "get one with Apps2Samsung, then import it (noxen certificate <folder>)".into(),
+      hint: "create one with: noxen create-certificate <tv-ip> (or import a folder: noxen certificate <folder>)".into(),
     },
     Check {
       name: "TMDB token",

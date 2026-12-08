@@ -1,6 +1,6 @@
 //! The steps of the Mac workflow as values, so the CLI and the Mac app run and record them the same way.
 
-use crate::{build, doctor, settings, tv};
+use crate::{build, certificate, doctor, settings, tv};
 use anyhow::Result;
 use noxen_activity::Entry;
 use std::path::{Path, PathBuf};
@@ -13,6 +13,10 @@ pub enum Job {
   /// Check the certificate files in a folder (made by Apps2Samsung or Tizen Studio) and keep a copy.
   Certificate {
     folder: PathBuf,
+  },
+  /// Sign in to Samsung in the browser and make the certificate for the TV at `ip`.
+  CreateCertificate {
+    ip: String,
   },
   Package,
   Connect {
@@ -36,6 +40,7 @@ impl Job {
       Job::Doctor => "doctor",
       Job::Build => "build",
       Job::Certificate { .. } => "certificate",
+      Job::CreateCertificate { .. } => "create-certificate",
       Job::Package => "package",
       Job::Connect { .. } => "connect",
       Job::Install { .. } => "install",
@@ -64,6 +69,7 @@ impl Job {
         settings::import_certificate(folder)?;
         Ok(format!("certificate imported from {}\n", folder.display()))
       }
+      Job::CreateCertificate { ip } => certificate::create(ip),
       Job::Package => tv::package(root),
       Job::Connect { ip } => tv::connect(ip),
       Job::Install { ip } => tv::install(root, ip),

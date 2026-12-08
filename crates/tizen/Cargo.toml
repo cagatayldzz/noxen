@@ -18,6 +18,7 @@ doctest = false
 noxen-activity.workspace = true
 noxen-storage.workspace = true
 noxen-wgt.workspace = true
+noxen-cert.workspace = true
 noxen-sdb.workspace = true
 anyhow.workspace = true
 

@@ -42,6 +42,8 @@ pub struct Workspace {
   pub(crate) selected: usize,
   /// Name of the step that is running; steps run one at a time.
   pub(crate) running: Option<&'static str>,
+  /// The last message for the user: a step's result (true when it worked) or what is missing before it can start.
+  pub(crate) notice: Option<(bool, String)>,
   pub(crate) tv_ip: Entity<InputState>,
   pub(crate) token: Entity<InputState>,
   pub(crate) cert_folder: Entity<InputState>,
@@ -82,6 +84,7 @@ impl Workspace {
       steps: Vec::new(),
       selected: 0,
       running: None,
+      notice: None,
       tv_ip,
       token,
       cert_folder,
@@ -143,12 +146,16 @@ impl Workspace {
       return;
     }
     self.running = Some(job.name());
+    self.notice = None;
     let root = self.root.clone();
     self.task = Some(cx.spawn(async move |this, cx| {
-      cx.background_spawn(async move { job.run_recorded(&root, &data_dir()) }).await;
+      let entry = cx.background_spawn(async move { job.run_recorded(&root, &data_dir()) }).await;
       this
         .update(cx, |this, cx| {
           this.running = None;
+          // The guide has no output pane, so the result is told here: the last line says what went wrong.
+          let line = entry.output.lines().rev().find(|line| !line.trim().is_empty()).unwrap_or_default().chars().take(140).collect::<String>();
+          this.notice = Some((entry.ok, line));
           this.refresh();
           cx.notify();
         })
@@ -157,8 +164,14 @@ impl Workspace {
     cx.notify();
   }
 
-  pub(crate) fn ip(&self, cx: &App) -> String {
-    self.tv_ip.read(cx).value().trim().to_string()
+  /// The TV address typed at the top. Empty: tells the user to type it (a button that did nothing looked broken).
+  pub(crate) fn ip(&mut self, cx: &mut Context<Self>) -> String {
+    let ip = self.tv_ip.read(cx).value().trim().to_string();
+    if ip.is_empty() {
+      self.notice = Some((false, tr(self.language(), "tvIpNeeded").to_string()));
+      cx.notify();
+    }
+    ip
   }
 
   /// Imports the certificate folder typed in the guide.
@@ -195,6 +208,13 @@ impl Workspace {
           .pr_3()
           .items_center()
           .children(self.running.map(|name| Tag::info().child(trf(l, "running", &[&tr(l, name)]))))
+          .children(self.notice.as_ref().filter(|_| self.running.is_none()).map(|(ok, text)| {
+            if *ok {
+              Tag::success().child(text.clone())
+            } else {
+              Tag::danger().child(text.clone())
+            }
+          }))
           .child(div().w_56().child(Input::new(&self.tv_ip).small())),
       )
   }

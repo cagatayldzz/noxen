@@ -1,0 +1,29 @@
+[package]
+name = "noxen-cert"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Makes the Samsung developer certificate for a TV (Samsung sign-in in the browser, CSRs, PKCS#12 files), without Tizen Studio"
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+p12-keystore = "0.2"
+rsa = { version = "0.9", features = ["sha2"] }
+sha2 = "0.10"
+ureq = "3"
+x509-cert = { version = "0.2", features = ["builder", "pem"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+noxen-wgt.workspace = true

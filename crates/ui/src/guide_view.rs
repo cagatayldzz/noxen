@@ -19,7 +19,6 @@ use gpui_kit::{
 };
 use noxen_tizen::{guide::Step, jobs::Job};
 
-const APPS2SAMSUNG: &str = "https://github.com/Apps2Samsung/Apps2Samsung/releases";
 const TMDB_API_PAGE: &str = "https://www.themoviedb.org/settings/api";
 
 impl Workspace {
@@ -118,13 +117,7 @@ impl Workspace {
       "certificate" => h_flex()
         .gap_2()
         .flex_wrap()
-        .child(
-          Button::new("act-cert-open")
-            .label(tr(l, "openApps2Samsung"))
-            .small()
-            .outline()
-            .on_click(cx.listener(|_, _, _, cx| cx.open_url(APPS2SAMSUNG))),
-        )
+        .child(self.tv_button("act-cert-create", &tr(l, "createCertificate"), |ip| Job::CreateCertificate { ip }, true, cx))
         .child(div().w_80().child(Input::new(&self.cert_folder).small()))
         .child(
           Button::new("act-cert-import")

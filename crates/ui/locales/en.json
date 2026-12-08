@@ -15,6 +15,8 @@
   "version": "Version {}",
   "aboutText": "Noxen builds the TV app, signs it with your Samsung certificate and installs it on your TV in Developer Mode. Nothing is published to the store.",
   "dataFolder": "Data folder",
+  "tvIpNeeded": "Type the TV's IP in the box at the top right first.",
+  "create-certificate": "Samsung certificate",
   "tvIpPlaceholder": "TV IP, e.g. 192.168.1.20",
   "tmdbTokenPlaceholder": "TMDB API Read Access Token",
   "guideHeading": "From an empty Mac to Noxen on your TV",
@@ -44,7 +46,7 @@
   "step_toolchain_title": "Rust WebAssembly tools",
   "step_toolchain_detail": "Run in a terminal: rustup target add wasm32-unknown-unknown, then cargo install wasm-bindgen-cli --version 0.2.129.",
   "step_certificate_title": "Get a Samsung certificate",
-  "step_certificate_detail": "Samsung TVs only run signed apps, even in Developer Mode. This is a free developer certificate for your own TV, not a store certificate. Install Apps2Samsung, sign in with your Samsung account once and create the certificate for your TV (it reads the TV's DUID itself). Then paste the folder it made here and press Import. Noxen signs every build with it.",
+  "step_certificate_detail": "Samsung TVs only run signed apps, even in Developer Mode. This is a free developer certificate for your own TV, not a store certificate. Type the TV's IP at the top and press the button: Noxen reads the TV's DUID, opens Samsung's sign-in page in your browser (you type your Samsung password there, never in Noxen) and makes the certificate. Noxen signs every build with it. A certificate folder you already have (author.p12, distributor.p12, password.txt) can still be imported below.",
   "step_token_title": "Add your TMDB token",
   "step_token_detail": "themoviedb.org > Settings > API > copy the \"API Read Access Token\" and put it in the project's .env.local file as TMDB_TOKEN=... (or paste it below and save). It stays on this Mac.",
   "step_developer_title": "Turn on Developer Mode on the TV",
@@ -53,7 +55,7 @@
   "step_connect_detail": "Press Connect. The TV must be on the same network.",
   "step_deploy_title": "Deploy Noxen",
   "step_deploy_detail": "Press Deploy: it builds, signs, installs and launches the app on the TV.",
-  "openApps2Samsung": "Open Apps2Samsung",
+  "createCertificate": "Sign in to Samsung and create",
   "importCertificate": "Import",
   "certFolderPlaceholder": "Certificate folder (author.p12, distributor.p12, password.txt)"
 }

@@ -18,6 +18,7 @@ noxen-app = { path = "crates/app" }
 noxen-ui = { path = "crates/ui" }
 noxen-storage = { path = "crates/storage" }
 noxen-wgt = { path = "crates/wgt" }
+noxen-cert = { path = "crates/cert" }
 noxen-sdb = { path = "crates/sdb" }
 noxen-tmdb = { path = "crates/tmdb" }
 anyhow = "1"

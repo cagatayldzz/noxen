@@ -30,7 +30,7 @@ pub fn steps(entries: &[Entry]) -> Vec<Step> {
     Step {
       id: "certificate",
       title: "Create a Samsung certificate",
-      detail: "Tizen Studio > Tools > Certificate Manager > + > Samsung > TV. Sign in with a Samsung account, add the TV's DUID, and name the profile \"noxen\".",
+      detail: "Type the TV's IP and press the button: Noxen reads the TV's DUID, you sign in to Samsung in the browser, and Noxen makes the certificate.",
       done: settings::has_certificate(),
     },
     Step {

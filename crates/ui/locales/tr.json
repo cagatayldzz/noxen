@@ -15,6 +15,8 @@
   "version": "Sürüm {}",
   "aboutText": "Noxen, TV uygulamasını derler, Samsung sertifikanla imzalar ve Geliştirici Modu'ndaki TV'ne yükler. Mağazaya hiçbir şey yayınlanmaz.",
   "dataFolder": "Veri klasörü",
+  "tvIpNeeded": "Önce sağ üstteki alana TV'nin IP'sini yaz.",
+  "create-certificate": "Samsung sertifikası",
   "tvIpPlaceholder": "TV IP'si, örn. 192.168.1.20",
   "tmdbTokenPlaceholder": "TMDB API Read Access Token",
   "guideHeading": "Boş bir Mac'ten TV'nde Noxen'e",
@@ -44,7 +46,7 @@
   "step_toolchain_title": "Rust WebAssembly araçları",
   "step_toolchain_detail": "Terminalde çalıştır: rustup target add wasm32-unknown-unknown, sonra cargo install wasm-bindgen-cli --version 0.2.129.",
   "step_certificate_title": "Samsung sertifikası al",
-  "step_certificate_detail": "Samsung TV'ler Geliştirici Modu'nda bile yalnızca imzalı uygulama çalıştırır. Bu, mağaza sertifikası değil, kendi TV'n için ücretsiz bir geliştirici sertifikasıdır. Apps2Samsung'u kur, Samsung hesabınla bir kez giriş yap ve TV'n için sertifika oluştur (TV'nin DUID'ini kendisi okur). Sonra oluşturduğu klasörü buraya yapıştır ve İçe aktar'a bas. Noxen her derlemeyi bununla imzalar.",
+  "step_certificate_detail": "Samsung TV'ler Geliştirici Modu'nda bile yalnızca imzalı uygulama çalıştırır. Bu, mağaza sertifikası değil, kendi TV'n için ücretsiz bir geliştirici sertifikasıdır. Üstteki alana TV'nin IP'sini yaz ve düğmeye bas: Noxen TV'nin DUID'ini okur, tarayıcında Samsung giriş sayfasını açar (Samsung şifreni orada yazarsın, Noxen'e asla yazmazsın) ve sertifikayı oluşturur. Noxen her derlemeyi bununla imzalar. Elinde hazır bir sertifika klasörü varsa (author.p12, distributor.p12, password.txt) aşağıdan içe aktarabilirsin.",
   "step_token_title": "TMDB token'ını ekle",
   "step_token_detail": "themoviedb.org > Settings > API > \"API Read Access Token\"ı kopyala ve projedeki .env.local dosyasına TMDB_TOKEN=... olarak yaz (ya da aşağıya yapıştırıp kaydet). Bu Mac'te kalır.",
   "step_developer_title": "TV'de Geliştirici Modu'nu aç",
@@ -53,7 +55,7 @@
   "step_connect_detail": "Bağlan'a bas. TV aynı ağda olmalı.",
   "step_deploy_title": "Noxen'i yükle",
   "step_deploy_detail": "Yükle ve Çalıştır'a bas: derler, imzalar, TV'ye yükler ve başlatır.",
-  "openApps2Samsung": "Apps2Samsung'u aç",
+  "createCertificate": "Samsung ile giriş yap ve oluştur",
   "importCertificate": "İçe aktar",
   "certFolderPlaceholder": "Sertifika klasörü (author.p12, distributor.p12, password.txt)"
 }
