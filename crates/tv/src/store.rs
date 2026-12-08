@@ -61,24 +61,44 @@ pub fn save_session(session: &Session) {
 }
 
 const PROGRESS_KEY: &str = "noxen.progress";
+const CONTINUE_KEY: &str = "noxen.continue";
 
 fn progress_map() -> serde_json::Map<String, serde_json::Value> {
   storage().and_then(|s| s.get_item(PROGRESS_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
-/// Where a title was left, in seconds (`key` is like "movie:603").
-pub fn progress(key: &str) -> Option<f64> {
-  progress_map().get(key).and_then(|value| value.as_f64())
+/// Where a title was left and how long it is, in seconds (`key` is like "movie:603").
+pub fn progress_info(key: &str) -> Option<(f64, f64)> {
+  let entry = progress_map().get(key).cloned()?;
+  Some((entry.get("t")?.as_f64()?, entry.get("d")?.as_f64()?))
 }
 
-/// Remembers where a title was left; `None` forgets it (watched to the end).
-pub fn set_progress(key: &str, seconds: Option<f64>) {
+/// Where a title was left, in seconds.
+pub fn progress(key: &str) -> Option<f64> {
+  progress_info(key).map(|(time, _)| time)
+}
+
+/// Remembers where a title was left (position and length); `None` forgets it (watched to the end).
+pub fn set_progress(key: &str, left: Option<(f64, f64)>) {
   let mut map = progress_map();
-  match seconds {
-    Some(seconds) => map.insert(key.to_string(), serde_json::json!(seconds.round())),
+  match left {
+    Some((time, length)) => map.insert(key.to_string(), serde_json::json!({ "t": time.round(), "d": length.round() })),
     None => map.remove(key),
   };
   if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(&map)) {
     let _ = storage.set_item(PROGRESS_KEY, &json);
+  }
+}
+
+/// The titles left in the middle, newest first (the "İzlemeye Devam Edin" row).
+pub fn continuing() -> Vec<Title> {
+  storage().and_then(|s| s.get_item(CONTINUE_KEY).ok().flatten()).map(|text| parse_marks(&text)).unwrap_or_default()
+}
+
+pub fn set_continuing(title: Title, on: bool) {
+  let mut list = continuing();
+  set_mark(&mut list, title, on);
+  if let Some(storage) = storage() {
+    let _ = storage.set_item(CONTINUE_KEY, &marks_json(&list));
   }
 }

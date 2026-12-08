@@ -34,7 +34,7 @@ fn action(name: &str, label: &str) -> String {
 }
 
 /// Titles per line in the list below the tabs.
-const PER_LINE: usize = 4;
+const PER_LINE: usize = 6;
 
 /// The tabs of the lists (with their counts) and the sign-in or sign-out button after them.
 fn tabs(last: &str) -> String {
@@ -111,7 +111,7 @@ fn show_list(spec: &str, titles: &[noxen_tmdb::Title]) {
       }
     }
   }
-  let cards: Vec<String> = titles.iter().filter_map(|title| card::html(title, spec, card::Style::Wide)).collect();
+  let cards: Vec<String> = titles.iter().filter_map(|title| card::html(title, spec, card::Style::Tile)).collect();
   let html = if cards.is_empty() {
     "<p class=\"hint\" data-plist>Henüz bir şey yok.</p>".to_string()
   } else {

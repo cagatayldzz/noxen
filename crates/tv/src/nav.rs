@@ -1,9 +1,9 @@
-//! The header: logo, tabs (Ara, Anasayfa, Filmler, ...) and Profil at the right edge, with its own focus moved by the remote.
+//! The header: the account's initial at the left, the tabs (Ara, Anasayfa, Filmler, ...) in the middle and the logo at the right, with its own focus moved by the remote.
 
 use crate::{
   focus, home,
   html::{document, escape},
-  search, slider,
+  search, store,
 };
 use noxen_tmdb::SECTIONS;
 use std::cell::Cell;
@@ -37,9 +37,11 @@ pub fn header_html() -> String {
       format!("<div class=\"{class}\" data-tab=\"{index}\">{content}</div>")
     })
     .collect();
+  let initial = store::session().and_then(|session| session.display_name().chars().next()).unwrap_or('N').to_uppercase().to_string();
   format!(
-    "<header class=\"top\"><div class=\"logo\"><span class=\"logo-mark\">N</span><span class=\"brand\">NOXEN</span></div>\
-     <nav id=\"tabs\">{tabs}</nav></header>"
+    "<header class=\"top\"><div class=\"who\"><span class=\"avatar\">{}</span><i class=\"caret\"></i></div>\
+     <nav id=\"tabs\">{tabs}</nav><div class=\"mark\">N</div></header>",
+    escape(&initial)
   )
 }
 
@@ -77,7 +79,6 @@ fn mark(tab: Option<usize>) {
 /// Moves focus up into the header, onto the tab that is shown.
 pub fn enter() {
   focus::clear();
-  slider::blur();
   focus::scroll_top();
   search::blur();
   mark(Some(ACTIVE.get()));
@@ -98,9 +99,7 @@ pub fn step(columns: i32) -> bool {
 pub fn leave_down() {
   mark(None);
   if ACTIVE.get() == SEARCH_TAB {
-    search::focus_input();
-  } else if slider::active() {
-    slider::focus();
+    search::enter();
   } else {
     focus::ensure();
   }
@@ -112,6 +111,6 @@ pub fn activate() {
   home::select(tab);
   if tab == SEARCH_TAB {
     mark(None);
-    search::focus_input();
+    search::enter();
   }
 }

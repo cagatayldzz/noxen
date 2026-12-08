@@ -53,36 +53,67 @@ fn poster_at(row: &Element, index: u32) -> Option<Element> {
   posters.item(index.min(count - 1))?.dyn_into().ok()
 }
 
-/// Puts focus on `poster`: marks it, updates the banner and scrolls its row and the rows column.
+/// Puts focus on `poster`: marks it, opens up its row, writes the row's text and scrolls row and page.
 pub fn focus(poster: &Element) {
   if let Some(old) = current() {
     let _ = old.class_list().remove_1(FOCUS);
   }
   let _ = poster.class_list().add_1(FOCUS);
-  let smooth = |block, inline| {
-    let options = ScrollIntoViewOptions::new();
-    options.set_behavior(ScrollBehavior::Smooth);
-    options.set_block(block);
-    options.set_inline(inline);
-    options
-  };
-  // Sideways the row jumps one poster (a smooth scroll on every press makes a TV drop frames); only the rows column glides.
+  let block = poster.closest(".row-block").ok().flatten();
+  if let Some(block) = &block {
+    open_row(block, poster);
+  }
+  // Sideways the row jumps (a smooth scroll on every press makes a TV drop frames): the focused card goes to the
+  // left edge, where the row's `scroll-padding-left` puts it. Only the page glides.
   let instant = ScrollIntoViewOptions::new();
   instant.set_behavior(ScrollBehavior::Instant);
   instant.set_block(ScrollLogicalPosition::Nearest);
-  instant.set_inline(ScrollLogicalPosition::Center);
+  instant.set_inline(ScrollLogicalPosition::Start);
   poster.scroll_into_view_with_scroll_into_view_options(&instant);
-  if let Some(block) = poster.parent_element().and_then(|row| row.parent_element()) {
-    // The first row shows the page from the top (the slider above it); the others glide to the middle of the screen.
+  if let Some(block) = block {
     if !has_row_above(&block) {
       scroll_top();
     } else {
-      block.scroll_into_view_with_scroll_into_view_options(&smooth(ScrollLogicalPosition::Center, ScrollLogicalPosition::Nearest));
+      let options = ScrollIntoViewOptions::new();
+      options.set_behavior(ScrollBehavior::Smooth);
+      options.set_inline(ScrollLogicalPosition::Nearest);
+      // The row that opens up goes to the top, under the header; the cards of a grid only come into view.
+      options.set_block(if poster.class_list().contains("tile") { ScrollLogicalPosition::Nearest } else { ScrollLogicalPosition::Start });
+      block.scroll_into_view_with_scroll_into_view_options(&options);
     }
   }
 }
 
-/// True when a row block comes before `block` (what sits above the first row, like the slider or the profile card, is not one).
+/// Opens the row of the focused card: the other rows close, the row remembers the card and prints its text.
+fn open_row(block: &Element, poster: &Element) {
+  if let Some(document) = document() {
+    if let Ok(open) = document.query_selector_all(".row-block.open") {
+      for index in 0..open.length() {
+        if let Some(other) = open.item(index).and_then(|node| node.dyn_into::<Element>().ok()) {
+          if &other != block {
+            let _ = other.class_list().remove_1("open");
+          }
+        }
+      }
+    }
+  }
+  if !poster.class_list().contains("wide") {
+    return;
+  }
+  let _ = block.class_list().add_1("open");
+  if let Some(row) = poster.parent_element() {
+    let _ = row.set_attribute("data-last", &index_in_row(poster).to_string());
+  }
+  if let (Some(meta), Some(text), Some(card)) =
+    (block.query_selector(".ri-meta").ok().flatten(), block.query_selector(".ri-text").ok().flatten(), poster.dyn_ref::<web_sys::HtmlElement>())
+  {
+    let data = card.dataset();
+    meta.set_text_content(Some(&data.get("meta").unwrap_or_default()));
+    text.set_text_content(Some(&data.get("overview").unwrap_or_default()));
+  }
+}
+
+/// True when a row block comes before `block` (what sits above the first row, like the profile card, is not one).
 fn has_row_above(block: &Element) -> bool {
   let mut sibling = block.previous_element_sibling();
   while let Some(element) = sibling {
@@ -94,7 +125,7 @@ fn has_row_above(block: &Element) -> bool {
   false
 }
 
-/// Scrolls the page back to its top (the header and the slider).
+/// Scrolls the page back to its top.
 pub fn scroll_top() {
   for id in ["page", "results"] {
     if let Some(element) = document().and_then(|d| d.get_element_by_id(id)) {
@@ -107,6 +138,10 @@ pub fn scroll_top() {
 pub fn clear() {
   if let Some(old) = current() {
     let _ = old.class_list().remove_1(FOCUS);
+  }
+  // The row closes again.
+  if let Some(open) = document().and_then(|d| d.query_selector(".row-block.open").ok().flatten()) {
+    let _ = open.class_list().remove_1("open");
   }
 }
 
@@ -137,7 +172,13 @@ pub fn step(rows: i32, columns: i32) -> bool {
     let mut found = None;
     while let Some(candidate) = neighbor {
       if let Some(track) = candidate.query_selector(".row").ok().flatten() {
-        found = poster_at(&track, index_in_row(&poster));
+        // A grid keeps the column; the home rows come back to the card they were left on.
+        let column = if poster.class_list().contains("tile") {
+          index_in_row(&poster)
+        } else {
+          track.get_attribute("data-last").and_then(|last| last.parse().ok()).unwrap_or(0)
+        };
+        found = poster_at(&track, column);
         if found.is_some() {
           break;
         }

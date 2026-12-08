@@ -4,7 +4,6 @@ mod api;
 mod card;
 mod detail;
 mod focus;
-mod hero;
 mod home;
 mod html;
 mod keys;
@@ -14,7 +13,6 @@ mod player;
 mod player_menu;
 mod profile;
 mod search;
-mod slider;
 mod sound;
 mod store;
 mod toast;
@@ -26,6 +24,5 @@ use wasm_bindgen::prelude::*;
 pub fn start() {
   keys::install();
   player::listen();
-  search::install();
   home::render();
 }

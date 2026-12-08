@@ -26,6 +26,8 @@ thread_local! {
   static KEY: RefCell<String> = const { RefCell::new(String::new()) };
   /// True once the subtitle size was sent for this playback.
   static STYLED: Cell<bool> = const { Cell::new(false) };
+  /// True once the title was put in the "continue watching" list during this playback.
+  static LISTED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn is_open() -> bool {
@@ -45,6 +47,7 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
   let resume_at = store::progress(&key).filter(|seconds| *seconds >= MIN_RESUME);
   KEY.with(|current| *current.borrow_mut() = key);
   STYLED.set(false);
+  LISTED.set(false);
   let Some(document) = document() else { return };
   let Some(root) = document.get_element_by_id("app") else { return };
   close();
@@ -122,14 +125,29 @@ pub fn listen() {
       }
       Some("vidrift:progress") => {
         let number = |name: &str| js_sys::Reflect::get(&event.data(), &name.into()).ok().and_then(|value| value.as_f64());
-        if let Some(time) = number("currentTime") {
-          let finished = number("duration").is_some_and(|duration| duration > 0.0 && time > duration - END_MARGIN);
-          KEY.with(|key| store::set_progress(&key.borrow(), if finished || time < MIN_RESUME { None } else { Some(time) }));
+        if let (Some(time), Some(length)) = (number("currentTime"), number("duration")) {
+          let finished = length > 0.0 && time > length - END_MARGIN;
+          let started = time >= MIN_RESUME;
+          KEY.with(|key| {
+            let key = key.borrow();
+            store::set_progress(&key, if finished || !started { None } else { Some((time, length)) });
+          });
+          // The home screen's "İzlemeye Devam Edin" row: the title is listed while it is left in the middle.
+          PLAYING.with(|playing| {
+            if let Some(title) = playing.borrow().clone() {
+              if started && !finished && !LISTED.replace(true) {
+                store::set_continuing(title, true);
+              } else if finished {
+                store::set_continuing(title, false);
+              }
+            }
+          });
         }
       }
       Some("vidrift:ended") => {
         KEY.with(|key| store::set_progress(&key.borrow(), None));
         if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
+          store::set_continuing(title.clone(), false);
           detail::watched_by_player(title);
         }
       }

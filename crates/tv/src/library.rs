@@ -7,6 +7,8 @@ pub const WATCHLIST: &str = "@watchlist";
 pub const FAVORITES: &str = "@favorites";
 pub const RATED: &str = "@rated";
 pub const WATCHED: &str = "@watched";
+/// Titles left in the middle (kept on the TV).
+pub const CONTINUE: &str = "@continue";
 
 /// The titles of a `@...` row and how many the whole list has.
 pub async fn load(spec: &str) -> Result<(Vec<Title>, u32), String> {
@@ -16,6 +18,11 @@ pub async fn load(spec: &str) -> Result<(Vec<Title>, u32), String> {
     RATED => Library::Rated,
     WATCHED => {
       let list = store::watched();
+      let total = list.len() as u32;
+      return Ok((list, total));
+    }
+    CONTINUE => {
+      let list = store::continuing();
       let total = list.len() as u32;
       return Ok((list, total));
     }

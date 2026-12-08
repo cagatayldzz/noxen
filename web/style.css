@@ -19,88 +19,80 @@ html, body {
 #app { position: relative; width: 100%; height: 100%; }
 .splash { display: grid; place-items: center; height: 100%; font-size: 6rem; font-weight: 800; letter-spacing: 0.5rem; }
 
-/* Top bar: logo and tabs on the bare background, the shown tab underlined, Profil at the right edge */
-#page { position: fixed; inset: 0; overflow-y: hidden; }
-.top { position: relative; z-index: 5; height: 5.4rem; display: flex; align-items: center; gap: 3rem; padding: 0 var(--side); }
-.logo { display: flex; align-items: center; gap: 0.8rem; }
-.logo-mark {
-  display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 0.6rem;
-  background: linear-gradient(135deg, #22d3ee, #4f7cff 55%, #9b5cff); font-size: 1.4rem; font-weight: 800; color: #fff;
+/* Top bar, fixed over the page like a TV app: the account at the left, the tabs in the middle, the logo at the right */
+.top {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5; height: 5.4rem; display: flex; align-items: center; padding: 0 var(--side);
+  background: linear-gradient(to bottom, #0a0a0f 60%, rgba(10, 10, 15, 0));
 }
-.brand { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.3rem; color: var(--text); }
-#tabs { flex: 1; display: flex; align-items: center; gap: 0.6rem; }
-.tab:last-child { margin-left: auto; }
-.tab {
-  position: relative; padding: 0.5rem 1.3rem; border-radius: 0.8rem; font-size: 1.35rem; font-weight: 600; color: #aab0c0;
-  transition: background 0.12s ease, color 0.12s ease;
+.who { flex: 0 0 12rem; display: flex; align-items: center; gap: 0.6rem; }
+.avatar {
+  display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 0.5rem; font-size: 1.5rem; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #22d3ee, #4f7cff 55%, #9b5cff);
 }
+.caret { margin-top: 0.4rem; border: 0.4rem solid transparent; border-top-color: #aab0c0; }
+#tabs { flex: 1; display: flex; justify-content: center; align-items: center; gap: 0.8rem; }
+.mark { flex: 0 0 12rem; text-align: right; font-size: 2.4rem; font-weight: 800; color: #6ea8ff; }
+.tab { padding: 0.5rem 1.4rem; border-radius: 2rem; font-size: 1.35rem; font-weight: 600; color: #d0d3dc; transition: background 0.12s ease, color 0.12s ease; }
 .tab.icon { display: grid; place-items: center; padding: 0.5rem 0.9rem; }
-.tab.active { color: #fff; }
-.tab.active::after { content: ""; position: absolute; left: 1.3rem; right: 1.3rem; bottom: 0; height: 0.2rem; border-radius: 0.1rem; background: var(--accent); }
-.tab.icon.active::after { left: 0.9rem; right: 0.9rem; }
+.tab.active { color: #fff; background: rgba(255, 255, 255, 0.18); }
 .tab.nav-focus { color: #000; background: #fff; }
-.tab.nav-focus::after { display: none; }
 
-/* Hero: a rounded feature card under the bar, the focused title's backdrop on the right */
-.hero { position: relative; margin: 0 var(--side) 0.8rem; height: 23rem; border-radius: 1.6rem; overflow: hidden; background: #12141c; }
-.hero.hero-focus { box-shadow: 0 0 0 0.24rem #fff; }
-.hero-dots { position: absolute; right: 2rem; bottom: 1.4rem; display: flex; gap: 0.5rem; }
-.hero-dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: rgba(255, 255, 255, 0.4); }
-.hero-dots i.on { width: 1.8rem; border-radius: 0.3rem; background: #fff; }
-.hero-bg { position: absolute; inset: 0; background: #12141c center 25% / cover; opacity: 0; will-change: opacity; }
-/* Opacity only: it runs on the GPU. */
-.hero-bg.in { animation: fade 0.4s ease forwards; }
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-.hero-shade {
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(to right, #12141c 0%, rgba(18, 20, 28, 0.92) 30%, rgba(18, 20, 28, 0) 72%),
-    linear-gradient(to top, rgba(18, 20, 28, 0.7) 0%, rgba(18, 20, 28, 0) 40%);
-}
-.hero-copy { position: absolute; left: 2.8rem; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; }
-.hero-copy h1 {
-  margin: 0 0 0.7rem; font-size: 3.4rem; line-height: 1.06; font-weight: 800;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.hero-meta { font-size: 1.4rem; font-weight: 700; color: #4ade80; margin-bottom: 0.8rem; min-height: 1.7rem; }
-.hero-copy p {
-  margin: 0; font-size: 1.4rem; line-height: 1.45; color: #d8dae3;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.hero-cta { margin-top: 1.1rem; }
-.hero-cta .cta-play { display: inline-block; padding: 0.55rem 2.2rem; border-radius: 0.7rem; background: #fff; color: #000; font-size: 1.4rem; font-weight: 800; }
+/* One scrolling page under the bar; the row that has focus goes to its top */
+#page { position: fixed; inset: 0; overflow-y: hidden; }
+.rows { padding: 5.8rem 0 70vh; }
+.plain .rows { padding-bottom: 3rem; }
+.row-block { padding-bottom: 0.5rem; scroll-margin-top: 5.6rem; contain: layout style; }
+.row-block h2 { margin: 0; padding: 0 var(--side); font-size: 1.7rem; font-weight: 700; }
+.row { display: flex; align-items: flex-start; gap: 1.3rem; overflow-x: hidden; padding: 0.8rem var(--side) 1rem; scroll-padding-left: var(--side); }
+.poster, .ghost { flex: 0 0 auto; }
+.poster { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; }
+.ghost { flex-basis: 15rem; height: 8.44rem; border-radius: 0.8rem; background: #181821; }
+.error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
+.hint { margin: 0 var(--side) 1.2rem; font-size: 1.3rem; color: var(--muted); }
 
-/* Rows: landscape cards with the title and rating under them */
-.rows { padding-bottom: 30vh; }
-.row-block { padding: 0 0 0.4rem; contain: layout style; }
-.row-block h2 { margin: 0; padding: 0.4rem var(--side) 0; font-size: 1.6rem; font-weight: 700; }
-.row { display: flex; gap: 1.3rem; overflow-x: hidden; padding: 0.9rem var(--side) 1.1rem; }
-.poster, .ghost { flex: 0 0 12rem; }
-.poster { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
-.poster img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
-.poster span { display: none; }
-.ghost { aspect-ratio: 2 / 3; border-radius: 0.8rem; background: #181821; }
-.row .ghost { flex-basis: 17rem; aspect-ratio: 16 / 9; }
-/* A badge in the corner ("YENİ", "EN ÇOK BEĞENİLEN") */
+/* A home card is a small landscape picture; in the row that has focus (.open) the others are tall posters and the
+   focused one is a big landscape picture with its title. Only sizes change: no blurred shadows, no animations. */
+.poster.wide { display: flex; align-items: flex-end; overflow: visible; background: none; border-radius: 0; }
+.pic { position: relative; width: 15rem; height: 8.44rem; border-radius: 0.8rem; overflow: hidden; background: #181821; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pic .ph, .pic .ov { display: none; }
+.row-block.open .pic { width: 14rem; height: 21rem; }
+.row-block.open .pic .ls { display: none; }
+.row-block.open .pic .ph { display: block; }
+.row-block.open .poster.focus .pic { width: 37.33rem; }
+.row-block.open .poster.focus .pic .ls { display: block; }
+.row-block.open .poster.focus .pic .ph { display: none; }
+.poster.wide.focus .pic { box-shadow: 0 0 0 0.22rem #fff; }
+.row-block.open .poster.focus .ov {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+  padding: 3rem 1.3rem 1.1rem; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+}
+.ov b { font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+.ov .badge { position: static; flex: 0 0 auto; border-radius: 0.5rem; }
+/* The facts and the story of the focused card, under its row */
+.row-info { display: none; max-width: 80rem; padding: 0.4rem var(--side) 0; }
+.row-block.open .row-info { display: block; min-height: 7.4rem; }
+.ri-meta { margin-bottom: 0.4rem; font-size: 1.35rem; font-weight: 700; }
+.ri-text { margin: 0; font-size: 1.45rem; line-height: 1.4; color: #d8dae3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Where a title was left */
+.bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 0.3rem; background: rgba(255, 255, 255, 0.3); }
+.bar i { display: block; height: 100%; background: #e5314a; }
+/* The numbered "İlk 10" row: a big outlined number beside the card */
+.rank {
+  position: relative; flex: 0 0 auto; width: 6.2rem; margin-right: -1rem; text-align: right; font-size: 9rem; line-height: 0.8; font-weight: 800;
+  letter-spacing: -0.4rem; color: #0a0a0f; -webkit-text-stroke: 0.2rem #8b90a0;
+}
+.poster.ranked .pic { z-index: 1; }
+/* A tag in a card's corner ("YENİ", "EN ÇOK BEĞENİLEN") */
 .badge {
   position: absolute; top: 0; right: 0; padding: 0.15rem 0.7rem; border-radius: 0 0.8rem 0 0.6rem; background: #fff; color: #111;
   font-size: 0.95rem; font-style: normal; font-weight: 800; letter-spacing: 0.04rem;
 }
+/* A poster in a grid (search results, profile lists) */
+.poster.tile { flex-basis: 13.6rem; }
+.poster.tile img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 /* A plain ring and a scale: a blurred shadow repaints a large area on every move and is what makes a TV stutter. */
-.poster.focus { transform: scale(1.08); z-index: 3; box-shadow: 0 0 0 0.24rem #fff; }
-/* Landscape card: the picture is the rounded part, the caption sits under it */
-.poster.wide { flex: 0 0 17rem; width: 17rem; min-width: 0; overflow: visible; background: none; border-radius: 0; }
-.poster.wide.focus { transform: none; box-shadow: none; }
-.thumb { position: relative; border-radius: 0.8rem; overflow: hidden; background: #181821; transition: transform 0.16s ease-out; }
-.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Every landscape picture has the same box, whatever the image's own shape */
-.poster.wide .thumb { width: 17rem; height: 9.56rem; }
-.poster.wide.focus .thumb { transform: scale(1.06); box-shadow: 0 0 0 0.24rem #fff; z-index: 3; }
-.cap { padding: 0.5rem 0.2rem 0; overflow: hidden; }
-.cap b { display: block; font-size: 1.2rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cap i { display: block; font-size: 1.05rem; font-style: normal; color: var(--muted); }
-.poster.wide.focus .cap b { color: #fff; }
-.error { padding: 0 var(--side); color: #ff8a8a; font-size: 1.3rem; }
+.poster.tile.focus { transform: scale(1.05); z-index: 3; box-shadow: 0 0 0 0.22rem #fff; }
 
 /* Detail screen: the backdrop fills the screen, title and buttons on the left, the story beside them, "İlgili" below */
 #detail { position: fixed; inset: 0; z-index: 10; background: var(--bg); animation: rise 0.2s ease; }
@@ -166,32 +158,22 @@ html, body {
 #player-menu p { margin: 0.8rem 0 0; font-size: 1.2rem; color: var(--muted); text-align: center; }
 #player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-/* Search and Profile: no slider */
-.searching .hero { display: none; }
-.searching .rows { padding-top: 0.6rem; }
-/* Search: the menu on the left, the titles of the chosen button on the right */
-.s-layout { display: flex; gap: 2.4rem; padding: 0 var(--side); height: calc(100vh - 6.4rem); margin-bottom: -30vh; }
-.s-menu { flex: 0 0 20rem; display: flex; flex-direction: column; gap: 0.3rem; overflow: hidden; padding: 0.3rem 0.3rem 0 0.3rem; }
-.s-item { flex: 0 0 auto; padding: 0.5rem 1.2rem; border-radius: 0.8rem; font-size: 1.35rem; font-weight: 600; color: #aab0c0; white-space: nowrap; }
-.s-item.sel { color: #fff; background: rgba(255, 255, 255, 0.1); }
-.s-item.cur { color: #000; background: #fff; }
-.s-results { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.s-results h2 { margin: 0; padding: 0.2rem 0 0.4rem; font-size: 1.7rem; font-weight: 700; }
+/* Search: the keyboard and the suggestions on the left, the titles on the right */
+.s-layout { display: flex; gap: 2.4rem; padding: 0 var(--side); height: calc(100vh - 6.2rem); margin-bottom: -3rem; }
+.s-left { flex: 0 0 27.2rem; display: flex; flex-direction: column; overflow: hidden; }
+.kb { display: grid; grid-template-columns: repeat(6, 4.2rem); gap: 0.4rem; }
+.key { height: 3.3rem; display: grid; place-items: center; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.1); font-size: 1.5rem; font-weight: 600; color: #e8eaf0; }
+.key.wide { grid-column: span 3; }
+.key.cur { background: #fff; color: #000; }
+.sg { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; margin-top: 1.2rem; overflow: hidden; }
+.s-item { flex: 0 0 auto; padding: 0.5rem 1rem; border-radius: 0.6rem; font-size: 1.35rem; color: #c9ccd6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-item.cur { background: #fff; color: #000; }
+.s-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.s-query { display: flex; align-items: center; gap: 0.8rem; padding: 0.2rem 0 0.8rem; font-size: 2rem; font-weight: 700; }
+.search-icon { display: grid; color: #aab0c0; }
 #results { flex: 1; overflow: hidden; }
 #results .row { padding: 0.6rem 0.3rem 0.8rem; }
-#results .poster.wide, #results .ghost { flex-basis: 15rem; width: 15rem; }
-#results .poster.wide .thumb { width: 15rem; height: 8.44rem; }
-.search-bar {
-  display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.7rem; padding: 0 1.2rem; height: 3.6rem; flex: 0 0 auto;
-  border-radius: 1.8rem; background: rgba(255, 255, 255, 0.08); border: 0.12rem solid rgba(255, 255, 255, 0.14);
-  transition: background 0.15s ease, box-shadow 0.15s ease;
-}
-.search-bar:focus-within { background: rgba(255, 255, 255, 0.16); border-color: transparent; box-shadow: 0 0 0 0.2rem #fff; }
-.search-icon { display: grid; color: var(--muted); }
-.search-bar:focus-within .search-icon { color: #fff; }
-.search-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.4rem; }
-.search-bar input::placeholder { color: rgba(255, 255, 255, 0.4); }
-.hint { margin: 0 var(--side) 1.2rem; font-size: 1.3rem; color: var(--muted); }
+.none { margin: 12rem 0 0; text-align: center; font-size: 1.8rem; color: #d0d3dc; }
 
 /* Messages */
 #toast {
@@ -219,7 +201,7 @@ html, body {
 .chip .n:empty { display: none; }
 .poster.action.chip.on.focus { box-shadow: none; }
 .poster.action.focus .n { color: #444; }
-.poster.action.focus { background: #fff; color: #000; transform: scale(1.06); box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.5); }
+.poster.action.focus { background: #fff; color: #000; box-shadow: 0 0 0 0.22rem #fff; }
 
 /* Sign-in with a QR code */
 .login { display: flex; align-items: center; gap: 3.2rem; padding: 1rem var(--side); }
