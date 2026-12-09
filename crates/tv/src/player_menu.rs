@@ -28,6 +28,8 @@ struct Setting {
 struct Menu {
   settings: [Setting; 3],
   row: usize,
+  /// True once the player has sent its state (an empty audio list then means a single track).
+  ready: bool,
 }
 
 thread_local! {
@@ -57,6 +59,7 @@ pub fn update(state: &JsValue) {
     return;
   }
   with(|menu| {
+    menu.ready = true;
     for (setting, (_, current, list)) in menu.settings.iter_mut().zip(ROWS) {
       let items = get(state, list);
       if js_sys::Array::is_array(&items) {
@@ -145,11 +148,15 @@ fn render() {
       .zip(ROWS)
       .enumerate()
       .map(|(index, (setting, (name, _, _)))| {
-        let value = if setting.options.is_empty() {
+        let value = if setting.options.is_empty() && index == 1 && menu.ready {
+          // The player leaves the audio list empty when the title has only one track.
+          "Tek ses".to_string()
+        } else if setting.options.is_empty() {
           "Yükleniyor\u{2026}".to_string()
         } else {
           let label = setting.options.iter().find(|(value, _)| *value == setting.current).map(|(_, label)| label.as_str());
-          escape(label.unwrap_or(setting.current.as_str()))
+          let shown = label.unwrap_or(setting.current.as_str());
+          escape(if shown == "Off" { "Kapalı" } else { shown })
         };
         let arrows = setting.options.len() > 1;
         let (left, right) = if arrows { ("\u{25C0}", "\u{25B6}") } else { ("", "") };

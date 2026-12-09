@@ -28,6 +28,14 @@ thread_local! {
   static STYLED: Cell<bool> = const { Cell::new(false) };
   /// True once the title was put in the "continue watching" list during this playback.
   static LISTED: Cell<bool> = const { Cell::new(false) };
+  /// The address of the embed, to load it again.
+  static URL: RefCell<String> = const { RefCell::new(String::new()) };
+  /// Where the next load of the frame seeks to.
+  static RESUME: Cell<Option<f64>> = const { Cell::new(None) };
+  /// The last position the player reported, in seconds.
+  static LAST_TIME: Cell<f64> = const { Cell::new(0.0) };
+  /// True from a play command until the player says it plays.
+  static WANT_PLAY: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn is_open() -> bool {
@@ -54,7 +62,12 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
   let Ok(layer) = document.create_element("div") else { return };
   layer.set_id(PLAYER);
   // No `sandbox`: the player does not work inside one. `autoplay` and `fullscreen` are required by its docs.
-  layer.set_inner_html(&format!("<iframe src=\"{}\" allow=\"autoplay; fullscreen\" allowfullscreen></iframe>", escape(&player_url(kind, id, title))));
+  let url = player_url(kind, id, title);
+  URL.with(|current| *current.borrow_mut() = url.clone());
+  RESUME.set(resume_at);
+  LAST_TIME.set(0.0);
+  WANT_PLAY.set(false);
+  layer.set_inner_html(&format!("<iframe src=\"{}\" allow=\"autoplay; fullscreen\" allowfullscreen></iframe>", escape(&url)));
   let _ = root.append_child(&layer);
   // Keyboard focus stays on this page (the iframe is never focused), so the remote's keys reach `keys.rs` and
   // control the player through messages (`player_menu.rs` for quality, audio and subtitles).
@@ -65,7 +78,7 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
     let ask = Closure::<dyn FnMut()>::new(move || {
       keep_focus();
       request_state();
-      if let Some(seconds) = resume_at {
+      if let Some(seconds) = RESUME.take() {
         // Safe before the video is ready: the player applies it once it is.
         send("vidrift:resume", &[("currentTime", seconds.into())]);
         crate::toast::show(&format!("Kaldığın yerden devam: {}", clock(seconds)));
@@ -108,12 +121,30 @@ pub fn listen() {
     let kind = js_sys::Reflect::get(&event.data(), &"type".into()).ok().and_then(|value| value.as_string());
     match kind.as_deref() {
       Some("vidrift:exit") => close(),
-      Some("vidrift:paused") => PAUSED.set(true),
-      Some("vidrift:unpaused") => PAUSED.set(false),
+      Some("vidrift:paused") => {
+        remember_time(&event.data());
+        PAUSED.set(true);
+      }
+      Some("vidrift:unpaused") => {
+        remember_time(&event.data());
+        PAUSED.set(false);
+        WANT_PLAY.set(false);
+      }
+      // The player refuses `play` until someone clicked inside it, and a TV remote cannot click: load it again.
+      Some("vidrift:command-error") => {
+        let command = js_sys::Reflect::get(&event.data(), &"command".into()).ok().and_then(|value| value.as_string()).unwrap_or_default();
+        if command.contains("play") && WANT_PLAY.get() {
+          reload();
+        }
+      }
       Some("vidrift:state") => {
         // The player says whether it is paused; the flag follows it instead of guessing from key presses.
+        remember_time(&event.data());
         if let Some(paused) = js_sys::Reflect::get(&event.data(), &"paused".into()).ok().and_then(|value| value.as_bool()) {
           PAUSED.set(paused);
+          if !paused {
+            WANT_PLAY.set(false);
+          }
         }
         crate::player_menu::update(&event.data());
         // Big subtitles, once per playback (the player keeps the choice afterwards).
@@ -189,6 +220,7 @@ fn send(kind: &str, fields: &[(&str, JsValue)]) {
 /// the player ignored cannot leave the flag wrong and make the next press do the opposite.
 pub fn toggle() {
   if PAUSED.get() {
+    WANT_PLAY.set(true);
     send("vidrift:play", &[]);
     crate::toast::show("\u{25B6}  Oynatılıyor");
   } else {
@@ -198,7 +230,29 @@ pub fn toggle() {
   wasm_bindgen_futures::spawn_local(async {
     crate::html::sleep(300).await;
     request_state();
+    // Still paused a moment after `play` (the command was ignored without an error): load it again.
+    crate::html::sleep(900).await;
+    if is_open() && WANT_PLAY.get() && PAUSED.get() {
+      reload();
+    }
   });
+}
+
+fn remember_time(data: &JsValue) {
+  if let Some(time) = js_sys::Reflect::get(data, &"currentTime".into()).ok().and_then(|value| value.as_f64()) {
+    LAST_TIME.set(time);
+  }
+}
+
+/// Loads the embed again and seeks to where it was: a fresh load starts playing by itself.
+fn reload() {
+  WANT_PLAY.set(false);
+  let time = LAST_TIME.get();
+  RESUME.set(Some(time).filter(|time| *time > 1.0));
+  PAUSED.set(false);
+  if let Some(frame) = document().and_then(|d| d.query_selector("#player iframe").ok().flatten()) {
+    let _ = frame.set_attribute("src", &URL.with(|url| url.borrow().clone()));
+  }
 }
 
 /// Left and right: jump back or forward by `direction` times 10 seconds.

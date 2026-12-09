@@ -101,20 +101,21 @@ html, body {
 .d-shade {
   position: absolute; inset: 0;
   background:
-    linear-gradient(to right, rgba(10, 12, 20, 0.97) 0%, rgba(10, 12, 20, 0.8) 40%, rgba(10, 12, 20, 0.15) 80%),
-    linear-gradient(to top, var(--bg) 0%, rgba(10, 10, 15, 0.7) 30%, rgba(10, 10, 15, 0) 60%);
+    linear-gradient(to right, rgba(10, 12, 20, 0.97) 0%, rgba(10, 12, 20, 0.9) 45%, rgba(10, 12, 20, 0.6) 75%, rgba(10, 12, 20, 0.3) 100%),
+    linear-gradient(to top, var(--bg) 0%, rgba(10, 10, 15, 0.8) 40%, rgba(10, 10, 15, 0.2) 70%);
 }
 .d-body { position: absolute; left: 0; right: 0; top: 0; bottom: 36vh; display: flex; align-items: flex-end; gap: 3.4rem; padding: 0 var(--side) 1.4rem calc(var(--side) + 1.2rem); }
 .d-left { flex: 0 0 40rem; }
 .d-brand { margin-bottom: 1rem; font-size: 1.3rem; font-weight: 700; letter-spacing: 0.34rem; color: var(--accent); }
 .d-left h1 { margin: 0 0 1.8rem; font-size: 4.2rem; line-height: 1.05; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.d-left, .d-info { text-shadow: 0 0.1rem 0.5rem rgba(0, 0, 0, 0.9), 0 0 0.2rem rgba(0, 0, 0, 0.8); }
 .d-info { flex: 1; min-width: 0; max-width: 48rem; margin-left: 1rem; padding: 0.4rem 0 0.4rem 2.4rem; border-left: 0.14rem solid rgba(255, 255, 255, 0.22); }
-.d-tagline { min-height: 1.4rem; margin-bottom: 0.5rem; font-size: 1.3rem; font-style: italic; color: var(--muted); }
+.d-tagline { min-height: 1.4rem; margin-bottom: 0.5rem; font-size: 1.3rem; font-style: italic; color: #cfd2dc; }
 .d-meta { font-size: 1.45rem; font-weight: 700; color: #4ade80; margin-bottom: 0.9rem; }
 .d-overview { margin: 0 0 1rem; font-size: 1.45rem; line-height: 1.45; color: #e2e4ec; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .d-genres { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.9rem; }
-.d-genres span { padding: 0.15rem 0.9rem; border-radius: 2rem; background: rgba(255, 255, 255, 0.14); font-size: 1.15rem; font-weight: 600; }
-.d-cast { font-size: 1.2rem; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.d-genres span { padding: 0.15rem 0.9rem; border-radius: 2rem; background: rgba(0, 0, 0, 0.55); font-size: 1.15rem; font-weight: 600; text-shadow: none; }
+.d-cast { font-size: 1.2rem; line-height: 1.4; color: #cfd2dc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .d-cast b { color: var(--text); }
 /* Buttons: a wide white Play, the rest as a row of small pills under it */
 .d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
