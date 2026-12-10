@@ -1,4 +1,4 @@
-//! What the TV remembers between runs (browser local storage): the watched list, where each title was left, and the TMDB account.
+//! What the TV remembers between runs (browser local storage): the watched list, where each title was left, search history, and the TMDB account.
 
 use noxen_tmdb::{contains_mark, marks_json, parse_marks, set_mark, EpisodeNumber, Kind, Session, Title};
 use std::cell::RefCell;
@@ -12,6 +12,30 @@ thread_local! {
 
 fn storage() -> Option<web_sys::Storage> {
   web_sys::window()?.local_storage().ok()?
+}
+
+const SEARCH_HISTORY_KEY: &str = "noxen.search-history";
+const SEARCH_HISTORY_LIMIT: usize = 8;
+
+/// Recent search queries, newest first.
+pub fn recent_searches() -> Vec<String> {
+  storage().and_then(|s| s.get_item(SEARCH_HISTORY_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+/// Moves a completed search to the front of the history.
+pub fn remember_search(query: &str) {
+  let query = query.trim();
+  if query.is_empty() {
+    return;
+  }
+  let mut history = recent_searches();
+  let normalized = query.to_lowercase();
+  history.retain(|previous| previous.to_lowercase() != normalized);
+  history.insert(0, query.to_owned());
+  history.truncate(SEARCH_HISTORY_LIMIT);
+  if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(&history)) {
+    let _ = storage.set_item(SEARCH_HISTORY_KEY, &json);
+  }
 }
 
 fn with_watched<R>(action: impl FnOnce(&mut Vec<Title>) -> R) -> R {

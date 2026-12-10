@@ -6,6 +6,7 @@ use crate::{
   html::{document, escape, sleep},
   nav,
   sound::{self, Cue},
+  store,
 };
 use noxen_tmdb::{endpoint_url, parse_titles, search_url, Title};
 use std::cell::{Cell, RefCell};
@@ -80,7 +81,7 @@ pub fn show() {
     "<div class=\"s-layout\"><div class=\"s-left\"><div class=\"kb\">{keys}</div><div class=\"sg\" id=\"sg\"></div></div>\
      <div class=\"s-right\"><div class=\"s-query\" id=\"s-query\">{DEFAULT_HEADING}</div><div id=\"results\"></div></div></div>"
   ));
-  set_suggestions(&categories());
+  set_suggestions(&empty_query_suggestions());
   let generation = GENERATION.get();
   wasm_bindgen_futures::spawn_local(async move { load_list(generation, DEFAULT_LIST, DEFAULT_HEADING).await });
 }
@@ -88,17 +89,31 @@ pub fn show() {
 /// What the suggestions list holds: (label, `data-path` of a list or `data-q` of a search).
 type Suggestion = (String, &'static str, String);
 
-fn categories() -> Vec<Suggestion> {
-  CATEGORIES.iter().map(|(label, path)| (label.to_string(), "path", path.to_string())).collect()
+fn empty_query_suggestions() -> Vec<Suggestion> {
+  store::recent_searches()
+    .into_iter()
+    .map(|query| (query.clone(), "recent", query))
+    .chain(CATEGORIES.iter().map(|(label, path)| (label.to_string(), "path", path.to_string())))
+    .collect()
 }
 
 fn set_suggestions(items: &[Suggestion]) {
   let Some(list) = document().and_then(|d| d.get_element_by_id("sg")) else { return };
-  let html: String = items
-    .iter()
-    .map(|(label, attribute, value)| format!("<div class=\"s-item\" data-{attribute}=\"{}\">{}</div>", escape(value), escape(label)))
-    .collect();
+  let focused = suggestions().iter().position(|item| item.class_list().contains("cur"));
+  let mut html = String::new();
+  if items.first().is_some_and(|(_, attribute, _)| *attribute == "recent") {
+    html.push_str(r#"<div class="s-recent-heading">Recent searches</div>"#);
+  }
+  for (label, attribute, value) in items {
+    html += &format!(r#"<div class="s-item" data-{attribute}="{}">{}</div>"#, escape(value), escape(label));
+  }
   list.set_inner_html(&html);
+  list.set_scroll_top(0);
+  match (focused, items.len()) {
+    (Some(index), 1..) => set_suggestion(index.min(items.len() - 1)),
+    (Some(_), 0) => enter(),
+    _ => {}
+  }
 }
 
 fn set_heading(text: &str, with_icon: bool) {
@@ -132,7 +147,7 @@ fn show_titles(titles: &[Title], path: &str) {
 
 async fn load_list(generation: u32, path: &str, heading: &str) {
   let result = api::get(&endpoint_url(path, api::LANGUAGE)).await.and_then(|body| parse_titles(&body));
-  if GENERATION.get() != generation {
+  if GENERATION.get() != generation || nav::active() != nav::SEARCH_TAB {
     return;
   }
   set_heading(heading, false);
@@ -144,18 +159,21 @@ async fn load_list(generation: u32, path: &str, heading: &str) {
 
 /// Searches for what is typed (or shows the default list when nothing is).
 async fn run(generation: u32) {
+  if nav::active() != nav::SEARCH_TAB {
+    return;
+  }
   let query = QUERY.with(|query| query.borrow().trim().to_string());
   if query.is_empty() {
-    set_suggestions(&categories());
     return load_list(generation, DEFAULT_LIST, DEFAULT_HEADING).await;
   }
   let result = api::get(&search_url(&query, api::LANGUAGE)).await.and_then(|body| parse_titles(&body));
-  if GENERATION.get() != generation {
+  if GENERATION.get() != generation || nav::active() != nav::SEARCH_TAB {
     return;
   }
   set_heading(&query, true);
   match result {
     Ok(titles) => {
+      store::remember_search(&query);
       let names: Vec<Suggestion> =
         titles.iter().filter(|title| title.is_playable()).take(SUGGESTIONS).map(|title| (title.title.clone(), "q", title.title.clone())).collect();
       set_suggestions(&names);
@@ -172,6 +190,7 @@ fn typed() {
   let query = QUERY.with(|query| query.borrow().clone());
   if query.is_empty() {
     set_heading(DEFAULT_HEADING, false);
+    set_suggestions(&empty_query_suggestions());
   } else {
     set_heading(&query, true);
   }
@@ -266,9 +285,10 @@ fn pick(item: &Element) {
     QUERY.with(|query| query.borrow_mut().clear());
     let label = item.text_content().unwrap_or_default();
     wasm_bindgen_futures::spawn_local(async move { load_list(generation, &path, &label).await });
-  } else if let Some(text) = item.get_attribute("data-q") {
+  } else if let Some(text) = item.get_attribute("data-q").or_else(|| item.get_attribute("data-recent")) {
+    set_heading(&text, true);
     QUERY.with(|query| *query.borrow_mut() = text);
-    set_heading(&QUERY.with(|query| query.borrow().clone()), true);
+    enter();
     wasm_bindgen_futures::spawn_local(run(generation));
   }
 }

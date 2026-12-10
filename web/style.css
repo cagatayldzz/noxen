@@ -167,6 +167,7 @@ html, body {
 .key.wide { grid-column: span 3; }
 .key.cur { background: #fff; color: #000; }
 .sg { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; margin-top: 1.2rem; overflow: hidden; }
+.s-recent-heading { flex: 0 0 auto; padding: 0.25rem 1rem; color: var(--muted); font-size: 1.4rem; font-weight: 700; }
 .s-item { flex: 0 0 auto; padding: 0.5rem 1rem; border-radius: 0.6rem; font-size: 1.35rem; color: #c9ccd6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-item.cur { background: #fff; color: #000; }
 .s-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
