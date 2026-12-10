@@ -35,7 +35,8 @@ pub fn install() {
           KEY_DOWN => player_menu::move_row(1),
           KEY_LEFT => player_menu::change(-1),
           KEY_RIGHT => player_menu::change(1),
-          KEY_ENTER | KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => player_menu::close(),
+          KEY_ENTER => player_menu::confirm(),
+          KEY_BACK | KEY_BACKSPACE | KEY_ESCAPE => player_menu::close(),
           _ => return,
         }
         event.prevent_default();

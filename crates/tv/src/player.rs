@@ -13,7 +13,7 @@ use wasm_bindgen::{prelude::*, JsCast};
 const PLAYER: &str = "player";
 const SKIP_SECONDS: f64 = 10.0;
 /// Subtitle size in percent (the player's default is 100; a TV is read from far away).
-const SUBTITLE_SIZE: f64 = 170.0;
+const SUBTITLE_SIZE: f64 = 200.0;
 /// Below this many seconds a title is simply started again; within `END_MARGIN` of the end it counts as finished.
 const MIN_RESUME: f64 = 30.0;
 const END_MARGIN: f64 = 90.0;
@@ -128,9 +128,9 @@ pub fn request_state() {
   send("vidrift:get-state", &[]);
 }
 
-/// Changes one player setting (`quality`, `audio`, `subtitle`, ...).
-pub fn set(field: &str, value: JsValue) {
-  send("vidrift:set", &[(field, value)]);
+/// Applies the supplied player settings together.
+pub fn set_options(fields: &[(&str, JsValue)]) {
+  send("vidrift:set", fields);
 }
 
 /// Listens for messages from the player: its Exit button closes it.
@@ -178,7 +178,7 @@ pub fn listen() {
         if !STYLED.replace(true) {
           let style = js_sys::Object::new();
           let _ = js_sys::Reflect::set(&style, &"size".into(), &SUBTITLE_SIZE.into());
-          set("subtitleStyle", style.into());
+          set_options(&[("subtitleStyle", style.into())]);
         }
       }
       Some("vidrift:progress") => {

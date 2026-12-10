@@ -87,9 +87,6 @@ fn close() {
 
 /// Back: to the title opened before this one, or to the home screen.
 pub fn back() {
-  if episodes::close() {
-    return;
-  }
   match HISTORY.with(|history| history.borrow_mut().pop()) {
     Some(previous) => show(previous),
     None => close(),
@@ -130,6 +127,9 @@ fn show(seed: Seed) {
   }
   let Ok(overlay) = document.create_element("div") else { return };
   overlay.set_id(OVERLAY);
+  if seed.kind == Kind::Tv {
+    overlay.set_class_name("d-tv");
+  }
   overlay.set_inner_html(&shell(&seed));
   let _ = root.append_child(&overlay);
   let (id, kind) = (seed.id, seed.kind);
@@ -139,7 +139,7 @@ fn show(seed: Seed) {
   ITEM.set(Item { watched: store::is_watched(kind, id), ..Item::default() });
   refresh_buttons();
   focus_first();
-  wasm_bindgen_futures::spawn_local(load(id, kind));
+  wasm_bindgen_futures::spawn_local(load(id, kind, overlay));
   if let Some(session) = store::session() {
     wasm_bindgen_futures::spawn_local(load_states(id, kind, session));
   }
@@ -157,20 +157,20 @@ fn open_similar(card: &Element) {
 fn shell(seed: &Seed) -> String {
   format!(
     "<div class=\"d-bg\" id=\"d-bg\" style=\"background-image:url({})\"></div><div class=\"d-shade\"></div>\
-     <div class=\"d-body\"><div class=\"d-left\"><div class=\"d-brand\">NOXEN</div><h1>{}</h1>\
-     <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>{}\
+     <div class=\"d-content\"><div class=\"d-body\"><div class=\"d-left\"><div class=\"d-brand\">NOXEN</div><h1>{}</h1>\
+     <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>\
      <div class=\"d-button\" data-action=\"watched\"></div><div class=\"d-button\" data-action=\"favorite\"></div>\
      <div class=\"d-button\" data-action=\"watchlist\"></div><div class=\"d-button\" data-action=\"rate\"></div></div></div>\
      <div class=\"d-info\"><div class=\"d-tagline\" id=\"d-tagline\"></div><div class=\"d-meta\" id=\"d-meta\">{}</div>\
      <p class=\"d-overview\" id=\"d-overview\">{}</p><div class=\"d-genres\" id=\"d-genres\"></div>\
      <div class=\"d-cast\" id=\"d-cast\"></div></div></div>\
-     <div class=\"d-button d-back\" id=\"d-back\" data-action=\"back\">\u{2190}&nbsp; Geri</div>\
-     <section class=\"d-similar\" id=\"d-similar\" hidden><h2>İlgili</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section>",
+     <div class=\"d-button d-back\" id=\"d-back\" data-action=\"back\">\u{2190}&nbsp; Geri</div>{}\
+     <section class=\"d-similar\" id=\"d-similar\" hidden><h2>İlgili</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section></div>",
     escape(&seed.backdrop),
     escape(&seed.title),
-    if seed.kind == Kind::Tv { r#"<div class="d-button" data-action="episodes">Episodes</div>"# } else { "" },
     escape(&seed.meta),
-    escape(&seed.overview)
+    escape(&seed.overview),
+    if seed.kind == Kind::Tv { episodes::SHELL } else { "" }
   )
 }
 
@@ -192,18 +192,24 @@ async fn load_states(id: u64, kind: Kind, session: Session) {
   }
 }
 
-async fn load(id: u64, kind: Kind) {
+async fn load(id: u64, kind: Kind, overlay: Element) {
   let result = api::get(&details_url(kind, id, api::LANGUAGE)).await.and_then(|body| parse_details(&body));
   // The user may have gone back or opened another title while the request was running.
-  if !is_current(id) {
+  if !overlay.is_connected() {
     return;
   }
   match result {
     Ok(details) => {
       fill(&details, kind);
+      if kind == Kind::Tv {
+        episodes::show(&details.seasons);
+      }
       DETAILS.with(|slot| *slot.borrow_mut() = Some(details));
     }
-    Err(error) => set_html("d-tagline", &escape(&error)),
+    Err(error) => {
+      set_html("d-tagline", &escape(&error));
+      episodes::status("Could not load seasons.");
+    }
   }
 }
 
@@ -236,8 +242,8 @@ pub fn activate() {
   let Some(focused) = current() else { return };
   match focused.get_attribute("data-action").as_deref() {
     Some("play") => play(None),
-    Some("episodes") => episodes::open(),
-    Some("season") | Some("episode") => episodes::activate(&focused),
+    Some("episode") | Some("retry-season") => episodes::activate(&focused),
+    Some("episode-status") => {}
     Some("back") => back(),
     Some("watched") => toggle_watched(),
     Some("favorite") => toggle_account_list(Library::Favorites),

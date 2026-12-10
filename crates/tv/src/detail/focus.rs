@@ -1,7 +1,8 @@
-//! Remote focus for detail actions, recommendations, and the episode picker.
+//! Remote focus for detail actions, recommendations, and the season and episode rows.
 
 use super::{FOCUS, OVERLAY};
 use crate::html::document;
+use wasm_bindgen::JsCast;
 use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
 
 pub(super) fn current() -> Option<Element> {
@@ -37,60 +38,43 @@ fn index_in_row(element: &Element) -> u32 {
   index
 }
 
-/// Moves focus (true when it moved): left/right inside the row, up/down between the buttons and the similar titles.
+fn vertical(focused: &Element, direction: i32) -> Option<Element> {
+  let document = document()?;
+  if focused.id() == "d-back" {
+    return (direction > 0).then(|| document.get_element_by_id("d-actions")?.first_element_child()).flatten();
+  }
+  let current_row = focused.parent_element()?;
+  let rows = document.query_selector_all("#detail .d-row").ok()?;
+  let index = (0..rows.length()).find(|&index| rows.item(index).as_ref() == Some(current_row.as_ref()))?;
+  let positions = ((index + 1)..rows.length()).filter(|_| direction > 0).chain((0..index).rev().filter(|_| direction < 0));
+  let column = if current_row.id() == "d-actions" && document.get_element_by_id("d-episode-content").is_some() { 0 } else { index_in_row(focused) };
+  for position in positions {
+    let row = rows.item(position)?.dyn_into::<Element>().ok()?;
+    let children = row.children();
+    if let Some(target) = children.item(column.min(children.length().saturating_sub(1))) {
+      return Some(target);
+    }
+  }
+  (direction < 0).then(|| document.get_element_by_id("d-back")).flatten()
+}
+
+/// Moves laterally inside each row and vertically through the detail screen.
 pub fn step(rows: i32, columns: i32) -> bool {
   let Some(focused) = current() else {
     focus_first();
     return false;
   };
-  if super::episodes::is_open() {
-    return super::episodes::step(&focused, rows, columns).is_some_and(|target| {
-      set_focus(&target);
-      true
-    });
-  }
-  let on_back = focused.id() == "d-back";
-  let target = if on_back {
-    // The Back button sits alone in the top-left corner: only Down leaves it, onto Play.
-    if rows > 0 {
-      document().and_then(|d| d.get_element_by_id("d-actions")).and_then(|actions| actions.first_element_child())
-    } else {
-      None
-    }
-  } else if columns != 0 {
-    if columns > 0 {
-      focused.next_element_sibling()
-    } else {
-      focused.previous_element_sibling()
-    }
+  let target = if columns == 0 {
+    vertical(&focused, rows)
+  } else if focused.id() == "d-back" {
+    None
+  } else if columns < 0 {
+    focused.previous_element_sibling()
   } else {
-    let Some(row) = focused.parent_element() else { return false };
-    let wanted_similar = rows > 0;
-    // Up from the buttons reaches the Back button in the corner.
-    let other = if row.id() == "d-actions" && !wanted_similar {
-      return match document().and_then(|d| d.get_element_by_id("d-back")) {
-        Some(back) => {
-          set_focus(&back);
-          true
-        }
-        None => false,
-      };
-    } else {
-      document().and_then(|d| d.get_element_by_id(if wanted_similar { "d-recs" } else { "d-actions" }))
-    };
-    match other {
-      Some(other) if other != row => {
-        let count = other.child_element_count();
-        other.children().item(index_in_row(&focused).min(count.saturating_sub(1)))
-      }
-      _ => None,
-    }
+    focused.next_element_sibling()
   };
-  match target {
-    Some(target) => {
-      set_focus(&target);
-      true
-    }
-    None => false,
-  }
+  target.is_some_and(|target| {
+    set_focus(&target);
+    true
+  })
 }

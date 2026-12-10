@@ -29,9 +29,9 @@ Individual steps: `build`, `package`, `install <ip>`, `run <ip>`. Everything is 
 
 The search screen stores up to eight recent queries in browser local storage. With the query empty, move below the keyboard and press OK on a recent query to search for it again.
 
-On a show's detail screen, open **Episodes**. Move left or right between seasons and press OK to load the selected season. Move down into the episode row, move left or right, then press OK to play. Back returns from the player to the focused episode, then from the picker to the show's details. In Chrome, use Enter for OK and Escape for Back. The main Play button resumes the episode saved for that show when available.
+On a show's detail screen, each season has an episode row below the title information. Use Up or Down to move between seasons, Left or Right to choose an episode, and OK to play. Back returns from the player to the focused episode. In Chrome, use Enter for OK and Escape for Back. The main Play button resumes the episode saved for that show when available.
 
-During playback, press Up or Down to open Noxen's player settings. Move to **Server** and use Left or Right to choose a server, then use the **Altyazı** row to pick a subtitle from the new stream's list.
+During playback, press Up or Down to open Noxen's player settings. Use Left or Right to stage a setting and select **Kaydet** to apply it. Back discards pending edits. Save the server change first, then reopen the menu to choose audio or subtitles from the new stream. TV subtitles use 200% of the player's default size.
 
 ## What the TV needs (found on a QE55S85D, Tizen 9.0)
 
