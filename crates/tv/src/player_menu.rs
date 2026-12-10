@@ -1,4 +1,4 @@
-//! Player settings (quality, audio, subtitles) drawn by Noxen and driven by the remote. The lists come from the player's
+//! Player settings (quality, server, audio, subtitles) drawn by Noxen and driven by the remote. The lists come from the player's
 //! own `vidrift:state` message; a choice goes back as `vidrift:set`.
 //!
 //! Nothing here may panic: in WebAssembly a panic leaves the app stuck for good. So lists can be empty, indexes are
@@ -15,18 +15,20 @@ const MENU: &str = "player-menu";
 /// While the menu is open the player is asked for its lists again this often: they fill in as the stream loads.
 const REFRESH_MS: i32 = 1500;
 /// Row label, the state field with the current value and the state field with the list of choices.
-const ROWS: [(&str, &str, &str); 3] = [("Kalite", "quality", "qualities"), ("Ses", "audio", "audios"), ("Altyazı", "subtitle", "subtitles")];
+const ROWS: [(&str, &str, &str); 4] =
+  [("Kalite", "quality", "qualities"), ("Server", "server", "servers"), ("Ses", "audio", "audios"), ("Altyazı", "subtitle", "subtitles")];
 
 #[derive(Default)]
 struct Setting {
   /// (value, label) as the player lists them.
   options: Vec<(String, String)>,
   current: String,
+  listed: bool,
 }
 
 #[derive(Default)]
 struct Menu {
-  settings: [Setting; 3],
+  settings: [Setting; ROWS.len()],
   row: usize,
   /// True once the player has sent its state (an empty audio list then means a single track).
   ready: bool,
@@ -63,8 +65,10 @@ pub fn update(state: &JsValue) {
     for (setting, (_, current, list)) in menu.settings.iter_mut().zip(ROWS) {
       let items = get(state, list);
       if js_sys::Array::is_array(&items) {
+        setting.listed = true;
         setting.options = js_sys::Array::from(&items)
           .iter()
+          .filter(|item| current != "server" || text(&get(item, "state")).as_deref() != Some("failed"))
           .filter_map(|item| {
             let value = text(&get(&item, "value"))?;
             let label = text(&get(&item, "label")).unwrap_or_else(|| value.clone());
@@ -78,6 +82,11 @@ pub fn update(state: &JsValue) {
     }
   });
   render();
+}
+
+/// Drops the previous video's settings before its replacement starts loading.
+pub fn reset() {
+  with(|menu| *menu = Menu::default());
 }
 
 /// Opens the menu (the first row selected) and keeps asking the player for its lists while it is open.
@@ -123,12 +132,15 @@ pub fn change(delta: i32) {
     let row = menu.row;
     let setting = menu.settings.get_mut(row)?;
     let count = setting.options.len();
-    if count < 2 {
+    if count == 0 {
       return None;
     }
-    let at = setting.options.iter().position(|(value, _)| *value == setting.current).unwrap_or(0);
-    let next = if delta < 0 { (at + count - 1) % count } else { (at + 1) % count };
+    let at = setting.options.iter().position(|(value, _)| *value == setting.current);
+    let next = if delta < 0 { at.map_or(count - 1, |at| (at + count - 1) % count) } else { at.map_or(0, |at| (at + 1) % count) };
     let value = setting.options.get(next)?.0.clone();
+    if value == setting.current {
+      return None;
+    }
     setting.current = value.clone();
     Some((ROWS.get(row)?.1, value))
   })
@@ -147,10 +159,12 @@ fn render() {
       .iter()
       .zip(ROWS)
       .enumerate()
-      .map(|(index, (setting, (name, _, _)))| {
-        let value = if setting.options.is_empty() && index == 1 && menu.ready {
+      .map(|(index, (setting, (name, field, _)))| {
+        let value = if setting.options.is_empty() && field == "audio" && menu.ready {
           // The player leaves the audio list empty when the title has only one track.
           "Tek ses".to_string()
+        } else if field == "server" && setting.listed && setting.options.is_empty() {
+          "No servers available".to_string()
         } else if setting.options.is_empty() {
           "Yükleniyor\u{2026}".to_string()
         } else {
@@ -158,7 +172,7 @@ fn render() {
           let shown = label.unwrap_or(setting.current.as_str());
           escape(if shown == "Off" { "Kapalı" } else { shown })
         };
-        let arrows = setting.options.len() > 1;
+        let arrows = setting.options.iter().any(|(value, _)| *value != setting.current);
         let (left, right) = if arrows { ("\u{25C0}", "\u{25B6}") } else { ("", "") };
         format!(
           "<div class=\"pm-row{}\"><span>{name}</span><b><i>{left}</i> {value} <i>{right}</i></b></div>",

@@ -71,6 +71,7 @@ pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>, selected:
   let Some(root) = document.get_element_by_id("app") else { return };
   let Ok(layer) = document.create_element("div") else { return };
   close();
+  crate::player_menu::reset();
   let mut playback = Playback { kind, id, title: title.to_owned(), episode: None };
   let saved = store::progress(&playback.key());
   if kind == Kind::Tv {
@@ -158,6 +159,9 @@ pub fn listen() {
         let command = js_sys::Reflect::get(&event.data(), &"command".into()).ok().and_then(|value| value.as_string()).unwrap_or_default();
         if command.contains("play") && WANT_PLAY.get() {
           reload();
+        } else if js_sys::Reflect::get(&event.data(), &"field".into()).ok().and_then(|value| value.as_string()).as_deref() == Some("server") {
+          crate::toast::show("Could not switch servers");
+          request_state();
         }
       }
       Some("vidrift:state") => {
