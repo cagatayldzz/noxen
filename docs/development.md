@@ -27,6 +27,8 @@ Individual steps: `build`, `package`, `install <ip>`, `run <ip>`. Everything is 
 
 `bun run web` builds the app and serves `dist-tv/` at http://localhost:5173/, then opens Chrome. Reload the page after rebuilding (run the command again). Remote keys do not exist in a browser: use the arrow keys; the Back key (exit) only works on the TV. The TMDB token must be saved (Guide, step 4) or exported as `TMDB_TOKEN`, otherwise each row shows an error.
 
+On a show's detail screen, open **Episodes**. Move left or right between seasons and press OK to load the selected season. Move down into the episode row, move left or right, then press OK to play. Back returns from the player to the focused episode, then from the picker to the show's details. In Chrome, use Enter for OK and Escape for Back. The main Play button resumes the episode saved for that show when available.
+
 ## What the TV needs (found on a QE55S85D, Tizen 9.0)
 
 - **Writes are capped at 4096 bytes.** The TV announces 262044 in the sdb handshake but resets the connection on any larger `WRTE`. `crates/sdb` uses 4096 (`MAX_WRITE`). The `SEND` request is `<path>,<mode>` (mode 33188).

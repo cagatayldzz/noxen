@@ -1,5 +1,11 @@
 //! Detail screen: opens over the home screen for a title, loads genres, cast and similar titles from TMDB, and has its
-//! own focus (buttons row, similar-titles row) moved with the remote.
+//! own focus (actions, episodes, and similar titles) moved with the remote.
+
+mod episodes;
+mod focus;
+
+pub use focus::step;
+use focus::{current, focus_first};
 
 use crate::{
   api, card,
@@ -12,7 +18,7 @@ use noxen_tmdb::{
 };
 use std::cell::{Cell, RefCell};
 use wasm_bindgen::JsCast;
-use web_sys::{Element, ScrollBehavior, ScrollIntoViewOptions, ScrollLogicalPosition};
+use web_sys::Element;
 
 const OVERLAY: &str = "detail";
 const FOCUS: &str = "d-focus";
@@ -81,6 +87,9 @@ fn close() {
 
 /// Back: to the title opened before this one, or to the home screen.
 pub fn back() {
+  if episodes::close() {
+    return;
+  }
   match HISTORY.with(|history| history.borrow_mut().pop()) {
     Some(previous) => show(previous),
     None => close(),
@@ -95,10 +104,10 @@ pub fn open(card: &Element) {
 }
 
 /// Starts the player for the title on screen.
-fn play() {
+fn play(episode: Option<noxen_tmdb::EpisodeNumber>) {
   if let Some(seed) = CURRENT.with(|current| current.borrow().clone()) {
     let snapshot = DETAILS.with(|details| details.borrow().as_ref().map(|details| details_title(details, seed.id, seed.kind)));
-    player::open(seed.kind, seed.id, &seed.title, snapshot);
+    player::open(seed.kind, seed.id, &seed.title, snapshot, episode);
   }
 }
 
@@ -149,7 +158,7 @@ fn shell(seed: &Seed) -> String {
   format!(
     "<div class=\"d-bg\" id=\"d-bg\" style=\"background-image:url({})\"></div><div class=\"d-shade\"></div>\
      <div class=\"d-body\"><div class=\"d-left\"><div class=\"d-brand\">NOXEN</div><h1>{}</h1>\
-     <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>\
+     <div class=\"d-actions d-row\" id=\"d-actions\"><div class=\"d-button primary\" data-action=\"play\">\u{25B6}&nbsp; Oynat</div>{}\
      <div class=\"d-button\" data-action=\"watched\"></div><div class=\"d-button\" data-action=\"favorite\"></div>\
      <div class=\"d-button\" data-action=\"watchlist\"></div><div class=\"d-button\" data-action=\"rate\"></div></div></div>\
      <div class=\"d-info\"><div class=\"d-tagline\" id=\"d-tagline\"></div><div class=\"d-meta\" id=\"d-meta\">{}</div>\
@@ -159,6 +168,7 @@ fn shell(seed: &Seed) -> String {
      <section class=\"d-similar\" id=\"d-similar\" hidden><h2>İlgili</h2><div class=\"d-row d-rec-row\" id=\"d-recs\"></div></section>",
     escape(&seed.backdrop),
     escape(&seed.title),
+    if seed.kind == Kind::Tv { r#"<div class="d-button" data-action="episodes">Episodes</div>"# } else { "" },
     escape(&seed.meta),
     escape(&seed.overview)
   )
@@ -221,98 +231,13 @@ fn fill(details: &Details, kind: Kind) {
   }
 }
 
-// --- focus -----------------------------------------------------------------------------------------------------
-
-fn current() -> Option<Element> {
-  document()?.query_selector(&format!("#{OVERLAY} .{FOCUS}")).ok().flatten()
-}
-
-fn set_focus(target: &Element) {
-  if let Some(old) = current() {
-    let _ = old.class_list().remove_1(FOCUS);
-  }
-  let _ = target.class_list().add_1(FOCUS);
-  let options = ScrollIntoViewOptions::new();
-  options.set_behavior(ScrollBehavior::Smooth);
-  options.set_block(ScrollLogicalPosition::Nearest);
-  options.set_inline(ScrollLogicalPosition::Center);
-  target.scroll_into_view_with_scroll_into_view_options(&options);
-}
-
-/// Focus starts on the Play button.
-fn focus_first() {
-  if let Some(play) = document().and_then(|d| d.query_selector(&format!("#{OVERLAY} .d-button")).ok().flatten()) {
-    set_focus(&play);
-  }
-}
-
-fn index_in_row(element: &Element) -> u32 {
-  let mut index = 0;
-  let mut sibling = element.previous_element_sibling();
-  while let Some(previous) = sibling {
-    index += 1;
-    sibling = previous.previous_element_sibling();
-  }
-  index
-}
-
-/// Moves focus (true when it moved): left/right inside the row, up/down between the buttons and the similar titles.
-pub fn step(rows: i32, columns: i32) -> bool {
-  let Some(focused) = current() else {
-    focus_first();
-    return false;
-  };
-  let on_back = focused.id() == "d-back";
-  let target = if on_back {
-    // The Back button sits alone in the top-left corner: only Down leaves it, onto Play.
-    if rows > 0 {
-      document().and_then(|d| d.get_element_by_id("d-actions")).and_then(|actions| actions.first_element_child())
-    } else {
-      None
-    }
-  } else if columns != 0 {
-    if columns > 0 {
-      focused.next_element_sibling()
-    } else {
-      focused.previous_element_sibling()
-    }
-  } else {
-    let Some(row) = focused.parent_element() else { return false };
-    let wanted_similar = rows > 0;
-    // Up from the buttons reaches the Back button in the corner.
-    let other = if row.id() == "d-actions" && !wanted_similar {
-      return match document().and_then(|d| d.get_element_by_id("d-back")) {
-        Some(back) => {
-          set_focus(&back);
-          true
-        }
-        None => false,
-      };
-    } else {
-      document().and_then(|d| d.get_element_by_id(if wanted_similar { "d-recs" } else { "d-actions" }))
-    };
-    match other {
-      Some(other) if other != row => {
-        let count = other.child_element_count();
-        other.children().item(index_in_row(&focused).min(count.saturating_sub(1)))
-      }
-      _ => None,
-    }
-  };
-  match target {
-    Some(target) => {
-      set_focus(&target);
-      true
-    }
-    None => false,
-  }
-}
-
 /// Enter: runs the focused button or opens the focused similar title.
 pub fn activate() {
   let Some(focused) = current() else { return };
   match focused.get_attribute("data-action").as_deref() {
-    Some("play") => play(),
+    Some("play") => play(None),
+    Some("episodes") => episodes::open(),
+    Some("season") | Some("episode") => episodes::activate(&focused),
     Some("back") => back(),
     Some("watched") => toggle_watched(),
     Some("favorite") => toggle_account_list(Library::Favorites),

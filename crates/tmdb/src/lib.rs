@@ -1,9 +1,11 @@
 //! TMDB API types and URL builders shared by the TV app (no I/O).
 
 mod account;
+mod episodes;
 mod marks;
 
 pub use account::*;
+pub use episodes::*;
 pub use marks::{contains_mark, marks_json, parse_marks, set_mark};
 
 use serde::{Deserialize, Serialize};
@@ -249,6 +251,8 @@ pub struct Details {
   episode_run_time: Vec<u32>,
   pub number_of_seasons: Option<u32>,
   #[serde(default)]
+  pub seasons: Vec<Season>,
+  #[serde(default)]
   genres: Vec<Named>,
   #[serde(default)]
   credits: Credits,
@@ -317,15 +321,20 @@ pub fn parse_details(body: &str) -> Result<Details, String> {
 /// Player origin; messages from the player come from here.
 pub const PLAYER_ORIGIN: &str = "https://embed.vidrift.net";
 
-/// Full-screen player URL on vidrift.net (<https://vidrift.net/docs>). Shows start with season 1, episode 1; the
-/// player has its own episode list. `exit=1` adds an Exit button that sends `vidrift:exit`; `uiScale` makes the controls
-/// readable from the sofa. `title` is shown on the loading card.
+/// Full-screen player URL for a movie or the first episode of a show.
 pub fn player_url(kind: Kind, id: u64, title: &str) -> String {
-  let path = match kind {
-    Kind::Movie => format!("movie/{id}"),
-    Kind::Tv => format!("tv/{id}/1/1"),
-  };
-  let title: String =
-    title.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+  match kind {
+    Kind::Movie => embed_url(&format!("movie/{id}"), title),
+    Kind::Tv => episode_player_url(id, title, EpisodeNumber::FIRST),
+  }
+}
+
+/// Full-screen player URL for a specific TV episode.
+pub fn episode_player_url(id: u64, title: &str, number: EpisodeNumber) -> String {
+  embed_url(&format!("tv/{id}/{}/{}", number.season, number.episode), title)
+}
+
+fn embed_url(path: &str, title: &str) -> String {
+  let title = percent_encode(title);
   format!("{PLAYER_ORIGIN}/embed/{path}?title={title}&brand=NOXEN&exit=1&uiScale=1.5&sub=tr")
 }

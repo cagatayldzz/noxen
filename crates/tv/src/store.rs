@@ -1,6 +1,6 @@
 //! What the TV remembers between runs (browser local storage): the watched list, where each title was left, and the TMDB account.
 
-use noxen_tmdb::{contains_mark, marks_json, parse_marks, set_mark, Kind, Session, Title};
+use noxen_tmdb::{contains_mark, marks_json, parse_marks, set_mark, EpisodeNumber, Kind, Session, Title};
 use std::cell::RefCell;
 
 const WATCHED_KEY: &str = "noxen.watched";
@@ -73,21 +73,34 @@ pub fn progress_info(key: &str) -> Option<(f64, f64)> {
   Some((entry.get("t")?.as_f64()?, entry.get("d")?.as_f64()?))
 }
 
-/// Where a title was left, in seconds.
-pub fn progress(key: &str) -> Option<f64> {
-  progress_info(key).map(|(time, _)| time)
+/// The episode and position saved for the title. Older TV entries were saved without an episode number.
+pub fn progress(key: &str) -> Option<(Option<EpisodeNumber>, f64)> {
+  let map = progress_map();
+  let entry = map.get(key)?;
+  Some((saved_episode(key, entry), entry.get("t")?.as_f64()?))
 }
 
-/// Remembers where a title was left (position and length); `None` forgets it (watched to the end).
-pub fn set_progress(key: &str, left: Option<(f64, f64)>) {
+fn saved_episode(key: &str, entry: &serde_json::Value) -> Option<EpisodeNumber> {
+  let episode = entry.get("episode").and_then(|value| serde_json::from_value(value.clone()).ok());
+  episode.or_else(|| key.starts_with("tv:").then_some(EpisodeNumber::FIRST))
+}
+
+/// Saves the latest position, or clears it on completion if it belongs to the episode that finished.
+pub fn set_progress(key: &str, episode: Option<EpisodeNumber>, left: Option<(f64, f64)>) -> bool {
   let mut map = progress_map();
   match left {
-    Some((time, length)) => map.insert(key.to_string(), serde_json::json!({ "t": time.round(), "d": length.round() })),
-    None => map.remove(key),
+    Some((time, length)) => map.insert(key.to_string(), serde_json::json!({ "t": time.round(), "d": length.round(), "episode": episode })),
+    None => {
+      if map.get(key).is_some_and(|entry| saved_episode(key, entry) != episode) {
+        return false;
+      }
+      map.remove(key)
+    }
   };
   if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(&map)) {
     let _ = storage.set_item(PROGRESS_KEY, &json);
   }
+  true
 }
 
 /// The titles left in the middle, newest first (the "İzlemeye Devam Edin" row).

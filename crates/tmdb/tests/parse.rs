@@ -84,3 +84,19 @@ fn sections_and_search_urls() {
   assert_eq!(titles.iter().filter(|t| t.is_playable()).count(), 1);
   assert_eq!(titles[0].kind("/discover/tv?x").as_str(), "tv");
 }
+
+#[test]
+fn tv_seasons_load_and_play_by_their_tmdb_numbers() {
+  use noxen_tmdb::{episode_player_url, parse_details, parse_episodes, season_url, EpisodeNumber};
+
+  let details = parse_details(r#"{"name":"A Show","seasons":[{"season_number":0},{"season_number":3}]}"#).unwrap();
+  assert_eq!(details.seasons.iter().map(|season| season.season_number).collect::<Vec<_>>(), [0, 3]);
+  assert_eq!(season_url(1399, 3, "tr-TR"), "https://api.themoviedb.org/3/tv/1399/season/3?language=tr-TR");
+
+  let episodes = parse_episodes(r#"{"episodes":[{"episode_number":5,"name":"Midseason","still_path":null,"runtime":null}]}"#).unwrap();
+  assert_eq!(episodes[0].name, "Midseason");
+  let selected = EpisodeNumber { season: 3, episode: episodes[0].episode_number };
+  assert!(episode_player_url(1399, "A Show", selected).starts_with("https://embed.vidrift.net/embed/tv/1399/3/5?title=A%20Show&"));
+  assert!(parse_episodes(r#"{"episodes":[]}"#).unwrap().is_empty());
+  assert!(parse_episodes(r#"{"status_message":"Not found"}"#).is_err());
+}

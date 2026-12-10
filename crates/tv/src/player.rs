@@ -5,7 +5,7 @@ use crate::{
   html::{document, escape},
   store,
 };
-use noxen_tmdb::{player_url, Kind, Title, PLAYER_ORIGIN};
+use noxen_tmdb::{episode_player_url, player_url, EpisodeNumber, Kind, Title, PLAYER_ORIGIN};
 use std::cell::Cell;
 use std::cell::RefCell;
 use wasm_bindgen::{prelude::*, JsCast};
@@ -18,18 +18,35 @@ const SUBTITLE_SIZE: f64 = 170.0;
 const MIN_RESUME: f64 = 30.0;
 const END_MARGIN: f64 = 90.0;
 
+struct Playback {
+  kind: Kind,
+  id: u64,
+  title: String,
+  episode: Option<EpisodeNumber>,
+}
+
+impl Playback {
+  fn key(&self) -> String {
+    format!("{}:{}", self.kind.as_str(), self.id)
+  }
+
+  fn url(&self) -> String {
+    match self.episode {
+      Some(episode) => episode_player_url(self.id, &self.title, episode),
+      None => player_url(self.kind, self.id, &self.title),
+    }
+  }
+}
+
 thread_local! {
-  /// The title being played, so it can be marked watched when the player says it ended.
+  /// The title being played, for the continue-watching row and automatic movie completion.
   static PLAYING: RefCell<Option<Title>> = const { RefCell::new(None) };
   static PAUSED: Cell<bool> = const { Cell::new(false) };
-  /// Key of the title being played ("movie:603"), under which its position is kept.
-  static KEY: RefCell<String> = const { RefCell::new(String::new()) };
+  static PLAYBACK: RefCell<Option<Playback>> = const { RefCell::new(None) };
   /// True once the subtitle size was sent for this playback.
   static STYLED: Cell<bool> = const { Cell::new(false) };
   /// True once the title was put in the "continue watching" list during this playback.
   static LISTED: Cell<bool> = const { Cell::new(false) };
-  /// The address of the embed, to load it again.
-  static URL: RefCell<String> = const { RefCell::new(String::new()) };
   /// Where the next load of the frame seeks to.
   static RESUME: Cell<Option<f64>> = const { Cell::new(None) };
   /// The last position the player reported, in seconds.
@@ -49,21 +66,24 @@ pub fn close() {
 }
 
 /// Plays a title in the full-screen player.
-pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>) {
-  PLAYING.with(|playing| *playing.borrow_mut() = snapshot);
-  let key = format!("{}:{id}", kind.as_str());
-  let resume_at = store::progress(&key).filter(|seconds| *seconds >= MIN_RESUME);
-  KEY.with(|current| *current.borrow_mut() = key);
-  STYLED.set(false);
-  LISTED.set(false);
+pub fn open(kind: Kind, id: u64, title: &str, snapshot: Option<Title>, selected: Option<EpisodeNumber>) {
   let Some(document) = document() else { return };
   let Some(root) = document.get_element_by_id("app") else { return };
-  close();
   let Ok(layer) = document.create_element("div") else { return };
+  close();
+  let mut playback = Playback { kind, id, title: title.to_owned(), episode: None };
+  let saved = store::progress(&playback.key());
+  if kind == Kind::Tv {
+    playback.episode = selected.or_else(|| saved.and_then(|(episode, _)| episode)).or(Some(EpisodeNumber::FIRST));
+  }
+  let resume_at = saved.filter(|(episode, seconds)| *episode == playback.episode && *seconds >= MIN_RESUME).map(|(_, seconds)| seconds);
+  let url = playback.url();
+  PLAYBACK.with(|current| *current.borrow_mut() = Some(playback));
+  PLAYING.with(|playing| *playing.borrow_mut() = snapshot);
+  STYLED.set(false);
+  LISTED.set(false);
   layer.set_id(PLAYER);
   // No `sandbox`: the player does not work inside one. `autoplay` and `fullscreen` are required by its docs.
-  let url = player_url(kind, id, title);
-  URL.with(|current| *current.borrow_mut() = url.clone());
   RESUME.set(resume_at);
   LAST_TIME.set(0.0);
   WANT_PLAY.set(false);
@@ -115,11 +135,14 @@ pub fn set(field: &str, value: JsValue) {
 /// Listens for messages from the player: its Exit button closes it.
 pub fn listen() {
   let handler = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(|event: web_sys::MessageEvent| {
-    if event.origin() != PLAYER_ORIGIN {
+    let Some(window) = frame_window() else { return };
+    let source = js_sys::Reflect::get(event.as_ref(), &"source".into()).ok();
+    if event.origin() != PLAYER_ORIGIN || source.as_ref() != Some(window.as_ref()) {
       return;
     }
     let kind = js_sys::Reflect::get(&event.data(), &"type".into()).ok().and_then(|value| value.as_string());
     match kind.as_deref() {
+      Some("vidrift:episode") => change_episode(&event.data()),
       Some("vidrift:exit") => close(),
       Some("vidrift:paused") => {
         remember_time(&event.data());
@@ -159,26 +182,21 @@ pub fn listen() {
         if let (Some(time), Some(length)) = (number("currentTime"), number("duration")) {
           let finished = length > 0.0 && time > length - END_MARGIN;
           let started = time >= MIN_RESUME;
-          KEY.with(|key| {
-            let key = key.borrow();
-            store::set_progress(&key, if finished || !started { None } else { Some((time, length)) });
-          });
-          // The home screen's "İzlemeye Devam Edin" row: the title is listed while it is left in the middle.
-          PLAYING.with(|playing| {
-            if let Some(title) = playing.borrow().clone() {
-              if started && !finished && !LISTED.replace(true) {
-                store::set_continuing(title, true);
-              } else if finished {
-                store::set_continuing(title, false);
-              }
+          if finished && save_progress(None) {
+            update_continuing(false);
+          } else if started && !finished {
+            save_progress(Some((time, length)));
+            if !LISTED.replace(true) {
+              update_continuing(true);
             }
-          });
+          }
         }
       }
       Some("vidrift:ended") => {
-        KEY.with(|key| store::set_progress(&key.borrow(), None));
-        if let Some(title) = PLAYING.with(|playing| playing.borrow_mut().take()) {
-          store::set_continuing(title.clone(), false);
+        if save_progress(None) {
+          update_continuing(false);
+        }
+        if let Some(title) = PLAYING.with(|playing| playing.borrow().clone()).filter(|title| title.kind("") == Kind::Movie) {
           detail::watched_by_player(title);
         }
       }
@@ -199,14 +217,41 @@ pub fn listen() {
   handler.forget();
 }
 
+fn save_progress(position: Option<(f64, f64)>) -> bool {
+  PLAYBACK.with(|current| current.borrow().as_ref().is_some_and(|playback| store::set_progress(&playback.key(), playback.episode, position)))
+}
+
+fn update_continuing(on: bool) {
+  if let Some(title) = PLAYING.with(|playing| playing.borrow().clone()) {
+    store::set_continuing(title, on);
+  }
+}
+
+fn change_episode(data: &JsValue) {
+  let value = |name: &str| {
+    let number = js_sys::Reflect::get(data, &name.into()).ok()?.as_f64()?;
+    (number >= 0.0 && number <= f64::from(u32::MAX) && number.fract() == 0.0).then_some(number as u32)
+  };
+  let (Some(season), Some(episode)) = (value("season"), value("episode")) else { return };
+  PLAYBACK.with(|current| {
+    let mut current = current.borrow_mut();
+    let Some(playback) = current.as_mut().filter(|playback| playback.kind == Kind::Tv) else { return };
+    playback.episode = Some(EpisodeNumber { season, episode });
+    RESUME.set(store::progress(&playback.key()).filter(|(saved, time)| *saved == playback.episode && *time >= MIN_RESUME).map(|(_, time)| time));
+    LAST_TIME.set(0.0);
+    WANT_PLAY.set(false);
+    LISTED.set(false);
+  });
+}
+
+fn frame_window() -> Option<web_sys::Window> {
+  let frame = document()?.query_selector("#player iframe").ok().flatten()?.dyn_into::<web_sys::HtmlIFrameElement>().ok()?;
+  frame.content_window()
+}
+
 /// Sends a command to the player (`vidrift:*` message with extra number fields).
 fn send(kind: &str, fields: &[(&str, JsValue)]) {
-  let Some(frame) =
-    document().and_then(|d| d.query_selector("#player iframe").ok().flatten()).and_then(|f| f.dyn_into::<web_sys::HtmlIFrameElement>().ok())
-  else {
-    return;
-  };
-  let Some(window) = frame.content_window() else { return };
+  let Some(window) = frame_window() else { return };
   let message = js_sys::Object::new();
   let _ = js_sys::Reflect::set(&message, &"type".into(), &kind.into());
   for (name, value) in fields {
@@ -251,7 +296,9 @@ fn reload() {
   RESUME.set(Some(time).filter(|time| *time > 1.0));
   PAUSED.set(false);
   if let Some(frame) = document().and_then(|d| d.query_selector("#player iframe").ok().flatten()) {
-    let _ = frame.set_attribute("src", &URL.with(|url| url.borrow().clone()));
+    if let Some(url) = PLAYBACK.with(|current| current.borrow().as_ref().map(Playback::url)) {
+      let _ = frame.set_attribute("src", &url);
+    }
   }
 }
 
