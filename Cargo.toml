@@ -42,6 +42,13 @@ opt-level = "s"
 lto = true
 strip = "debuginfo"
 
+# The workspace crates keep line tables only (backtraces and panics still show file and line) and are split into 16 code units
+# instead of the 256 of an incremental build. Full debug information and 256 units made every crate's objects huge, and each
+# rebuild left about 256 more object files in `target`, which grew to hundreds of GB.
+[profile.dev]
+debug = "line-tables-only"
+codegen-units = 16
+
 # Dependencies are slow without optimization, so they are optimized in development builds too.
 [profile.dev.package."*"]
 debug = false
