@@ -78,6 +78,14 @@ fn string_field(body: &str, field: &str) -> Result<String, String> {
   value.get(field).and_then(Value::as_str).map(str::to_string).ok_or_else(|| format!("no {field} in the answer"))
 }
 
+/// Whether a sign-out needs no further try: TMDB ended the session, or no longer has it.
+pub fn revocation_settled(answer: &Result<String, String>) -> bool {
+  match answer {
+    Ok(_) => true,
+    Err(error) => error == "TMDB answered 404",
+  }
+}
+
 pub fn parse_request_token(body: &str) -> Result<String, String> {
   string_field(body, "request_token")
 }

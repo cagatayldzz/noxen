@@ -1,12 +1,23 @@
 use noxen_activity::Entry;
 use noxen_tizen::{settings::parse_env, tv::app_id};
 
+/// The guide reads the data directory and the Keychain: point both away from the real ones.
+fn isolate() {
+  static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+  DIR.get_or_init(|| {
+    let dir = tempfile::tempdir().unwrap();
+    std::env::set_var("NOXEN_DATA_DIR", dir.path());
+    dir
+  });
+}
+
 fn entry(step: &str, ok: bool) -> Entry {
   Entry { at: 0, step: step.into(), ok, millis: 0, output: String::new() }
 }
 
 #[test]
 fn guide_marks_steps_done_from_history() {
+  isolate();
   let steps = noxen_tizen::guide::steps(&[entry("connect", true), entry("deploy", false)]);
   let done = |id: &str| steps.iter().find(|s| s.id == id).unwrap().done;
   assert!(done("developer") && done("connect"));
@@ -15,7 +26,8 @@ fn guide_marks_steps_done_from_history() {
 
 #[test]
 fn guide_no_longer_asks_for_tizen_studio() {
-  assert!(noxen_tizen::guide::steps(&[]).iter().all(|step| step.id != "studio"));
+  isolate();
+  assert!(noxen_tizen::guide::steps(&[]).iter().all(|step| step.id != "studio" && step.id != "account"));
 }
 
 #[test]

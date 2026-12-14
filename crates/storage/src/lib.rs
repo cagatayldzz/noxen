@@ -1,5 +1,8 @@
 //! Noxen data directory and user settings (language, theme).
 
+pub mod private;
+pub mod secrets;
+
 use serde::{Deserialize, Serialize};
 use std::{
   fs, io,
@@ -65,8 +68,6 @@ impl Settings {
   pub fn save(&self, path: &Path) -> io::Result<()> {
     let parent = path.parent().ok_or_else(|| io::Error::other("Missing data directory"))?;
     fs::create_dir_all(parent)?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, serde_json::to_vec_pretty(self).map_err(io::Error::other)?)?;
-    fs::rename(temporary, path)
+    private::write_private(path, &serde_json::to_vec_pretty(self).map_err(io::Error::other)?)
   }
 }

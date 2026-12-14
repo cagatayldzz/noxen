@@ -6,7 +6,10 @@ use crate::{
   html::{document, escape, sleep},
   library, nav, store, toast,
 };
-use noxen_tmdb::{account_url, approve_url, parse_account, parse_request_token, parse_session_id, session_body, session_url, token_url};
+use noxen_tmdb::{
+  account_url, approve_url, delete_session_body, delete_session_url, parse_account, parse_request_token, parse_session_id, revocation_settled,
+  session_body, session_url, token_url,
+};
 use qrcode::{render::svg, QrCode};
 use wasm_bindgen::JsCast;
 
@@ -62,7 +65,7 @@ pub fn top_html() -> String {
         "<div class=\"p-card\">{avatar}<div class=\"p-who\"><h1>{}</h1><div class=\"p-user\">@{} \u{00B7} TMDB hesabı bağlı</div></div></div>{}",
         escape(session.display_name()),
         escape(&session.username),
-        tabs("")
+        tabs(&button("logout", "Hesaptan çıkış yap"))
       )
     }
     None => format!(
@@ -147,7 +150,26 @@ pub fn run_action(name: &str) {
       wasm_bindgen_futures::spawn_local(login(generation));
     }
     "cancel-login" => home::select(nav::PROFILE_TAB),
+    "logout" => {
+      store::sign_out();
+      home::select(nav::PROFILE_TAB);
+      focus::ensure();
+      toast::show("Hesaptan çıkış yapıldı");
+      wasm_bindgen_futures::spawn_local(revoke_pending());
+    }
     _ => {}
+  }
+}
+
+/// Asks TMDB to end signed-out sessions; what fails is tried again at the next start.
+pub async fn revoke_pending() {
+  for id in store::pending_revocations() {
+    let answer = api::delete(&delete_session_url(), Some(&delete_session_body(&id))).await;
+    if revocation_settled(&answer) {
+      store::revoked(&id);
+    } else {
+      toast::show("TMDB oturumu henüz kapatılamadı; uygulama açılınca tekrar denenecek");
+    }
   }
 }
 

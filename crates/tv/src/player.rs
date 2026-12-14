@@ -5,7 +5,7 @@ use crate::{
   html::{document, escape},
   store,
 };
-use noxen_tmdb::{episode_player_url, player_url, EpisodeNumber, Kind, Title, PLAYER_ORIGIN};
+use noxen_tmdb::{episode_player_url, parse_player_event, player_url, EpisodeNumber, Kind, PlayerEvent, Title, PLAYER_ORIGIN};
 use std::cell::Cell;
 use std::cell::RefCell;
 use wasm_bindgen::{prelude::*, JsCast};
@@ -133,6 +133,68 @@ pub fn set_options(fields: &[(&str, JsValue)]) {
   send("vidrift:set", fields);
 }
 
+fn handle(event: PlayerEvent) {
+  match event {
+    PlayerEvent::Episode(episode) => change_episode(episode),
+    PlayerEvent::Exit => close(),
+    PlayerEvent::Paused { time } => {
+      remember_time(time);
+      PAUSED.set(true);
+    }
+    PlayerEvent::Unpaused { time } => {
+      remember_time(time);
+      PAUSED.set(false);
+      WANT_PLAY.set(false);
+    }
+    // The player refuses `play` until someone clicked inside it, and a TV remote cannot click: load it again.
+    PlayerEvent::CommandError { command, field } => {
+      if command.contains("play") && WANT_PLAY.get() {
+        reload();
+      } else if field == "server" {
+        crate::toast::show("Could not switch servers");
+        request_state();
+      }
+    }
+    PlayerEvent::State(state) => {
+      // The player says whether it is paused; the flag follows it instead of guessing from key presses.
+      remember_time(state.time);
+      if let Some(paused) = state.paused {
+        PAUSED.set(paused);
+        if !paused {
+          WANT_PLAY.set(false);
+        }
+      }
+      crate::player_menu::update(&state);
+      // Big subtitles, once per playback (the player keeps the choice afterwards).
+      if !STYLED.replace(true) {
+        let style = js_sys::Object::new();
+        let _ = js_sys::Reflect::set(&style, &"size".into(), &SUBTITLE_SIZE.into());
+        set_options(&[("subtitleStyle", style.into())]);
+      }
+    }
+    PlayerEvent::Progress { time, duration } => {
+      let finished = time > duration - END_MARGIN;
+      let started = time >= MIN_RESUME;
+      if finished && save_progress(None) {
+        update_continuing(false);
+      } else if started && !finished {
+        save_progress(Some((time, duration)));
+        if !LISTED.replace(true) {
+          update_continuing(true);
+        }
+      }
+    }
+    PlayerEvent::Ended => {
+      if save_progress(None) {
+        update_continuing(false);
+      }
+      if let Some(title) = PLAYING.with(|playing| playing.borrow().clone()).filter(|title| title.kind("") == Kind::Movie) {
+        detail::watched_by_player(title);
+      }
+    }
+  }
+}
+
 /// Listens for messages from the player: its Exit button closes it.
 pub fn listen() {
   let handler = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(|event: web_sys::MessageEvent| {
@@ -141,70 +203,10 @@ pub fn listen() {
     if event.origin() != PLAYER_ORIGIN || source.as_ref() != Some(window.as_ref()) {
       return;
     }
-    let kind = js_sys::Reflect::get(&event.data(), &"type".into()).ok().and_then(|value| value.as_string());
-    match kind.as_deref() {
-      Some("vidrift:episode") => change_episode(&event.data()),
-      Some("vidrift:exit") => close(),
-      Some("vidrift:paused") => {
-        remember_time(&event.data());
-        PAUSED.set(true);
-      }
-      Some("vidrift:unpaused") => {
-        remember_time(&event.data());
-        PAUSED.set(false);
-        WANT_PLAY.set(false);
-      }
-      // The player refuses `play` until someone clicked inside it, and a TV remote cannot click: load it again.
-      Some("vidrift:command-error") => {
-        let command = js_sys::Reflect::get(&event.data(), &"command".into()).ok().and_then(|value| value.as_string()).unwrap_or_default();
-        if command.contains("play") && WANT_PLAY.get() {
-          reload();
-        } else if js_sys::Reflect::get(&event.data(), &"field".into()).ok().and_then(|value| value.as_string()).as_deref() == Some("server") {
-          crate::toast::show("Could not switch servers");
-          request_state();
-        }
-      }
-      Some("vidrift:state") => {
-        // The player says whether it is paused; the flag follows it instead of guessing from key presses.
-        remember_time(&event.data());
-        if let Some(paused) = js_sys::Reflect::get(&event.data(), &"paused".into()).ok().and_then(|value| value.as_bool()) {
-          PAUSED.set(paused);
-          if !paused {
-            WANT_PLAY.set(false);
-          }
-        }
-        crate::player_menu::update(&event.data());
-        // Big subtitles, once per playback (the player keeps the choice afterwards).
-        if !STYLED.replace(true) {
-          let style = js_sys::Object::new();
-          let _ = js_sys::Reflect::set(&style, &"size".into(), &SUBTITLE_SIZE.into());
-          set_options(&[("subtitleStyle", style.into())]);
-        }
-      }
-      Some("vidrift:progress") => {
-        let number = |name: &str| js_sys::Reflect::get(&event.data(), &name.into()).ok().and_then(|value| value.as_f64());
-        if let (Some(time), Some(length)) = (number("currentTime"), number("duration")) {
-          let finished = length > 0.0 && time > length - END_MARGIN;
-          let started = time >= MIN_RESUME;
-          if finished && save_progress(None) {
-            update_continuing(false);
-          } else if started && !finished {
-            save_progress(Some((time, length)));
-            if !LISTED.replace(true) {
-              update_continuing(true);
-            }
-          }
-        }
-      }
-      Some("vidrift:ended") => {
-        if save_progress(None) {
-          update_continuing(false);
-        }
-        if let Some(title) = PLAYING.with(|playing| playing.borrow().clone()).filter(|title| title.kind("") == Kind::Movie) {
-          detail::watched_by_player(title);
-        }
-      }
-      _ => {}
+    // Only typed, range-checked values go further (`noxen_tmdb::parse_player_event`).
+    let message = js_sys::JSON::stringify(&event.data()).ok().and_then(|text| JsValue::from(text).as_string());
+    if let Some(event) = message.and_then(|message| parse_player_event(&message)) {
+      handle(event);
     }
   });
   if let Some(window) = web_sys::window() {
@@ -231,16 +233,11 @@ fn update_continuing(on: bool) {
   }
 }
 
-fn change_episode(data: &JsValue) {
-  let value = |name: &str| {
-    let number = js_sys::Reflect::get(data, &name.into()).ok()?.as_f64()?;
-    (number >= 0.0 && number <= f64::from(u32::MAX) && number.fract() == 0.0).then_some(number as u32)
-  };
-  let (Some(season), Some(episode)) = (value("season"), value("episode")) else { return };
+fn change_episode(episode: EpisodeNumber) {
   PLAYBACK.with(|current| {
     let mut current = current.borrow_mut();
     let Some(playback) = current.as_mut().filter(|playback| playback.kind == Kind::Tv) else { return };
-    playback.episode = Some(EpisodeNumber { season, episode });
+    playback.episode = Some(episode);
     RESUME.set(store::progress(&playback.key()).filter(|(saved, time)| *saved == playback.episode && *time >= MIN_RESUME).map(|(_, time)| time));
     LAST_TIME.set(0.0);
     WANT_PLAY.set(false);
@@ -287,8 +284,8 @@ pub fn toggle() {
   });
 }
 
-fn remember_time(data: &JsValue) {
-  if let Some(time) = js_sys::Reflect::get(data, &"currentTime".into()).ok().and_then(|value| value.as_f64()) {
+fn remember_time(time: Option<f64>) {
+  if let Some(time) = time {
     LAST_TIME.set(time);
   }
 }

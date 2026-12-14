@@ -1,73 +1,63 @@
-//! The TMDB account, connected from the Mac: the user approves a request token on themoviedb.org in the browser (the
-//! password is never typed into Noxen), and the session is kept in the data directory. Every TV build carries it
-//! (`TMDB_SESSION`), so a reinstall never leaves the TV signed out.
+//! Disconnects the TMDB session older versions kept on this Mac and built into the TV app. The TV now signs in by
+//! itself at run time (QR code), so nothing here signs in any more.
 
-use anyhow::{bail, Context, Result};
-use noxen_tmdb::{account_url, approve_url, parse_account, parse_request_token, parse_session_id, session_body, session_url, token_url, Session};
-use std::{io::Read, path::PathBuf, time::Duration};
-
-const POLL: Duration = Duration::from_secs(2);
-const POLLS: u32 = 150;
+use anyhow::{Context, Result};
+use noxen_tmdb::{delete_session_body, delete_session_url, Session};
+use std::{
+  path::{Path, PathBuf},
+  time::Duration,
+};
 
 fn session_file() -> PathBuf {
   noxen_storage::data_dir().join("tmdb_session.json")
 }
 
-/// The saved session as JSON (the format the TV keeps in its local storage), if the account was connected.
-pub fn session_json() -> Option<String> {
-  let text = std::fs::read_to_string(session_file()).ok()?;
-  serde_json::from_str::<Session>(&text).ok().map(|_| text)
+fn saved(file: &Path) -> Option<Session> {
+  serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()
 }
 
-fn agent() -> ureq::Agent {
-  ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into()
+/// The id of the old saved session, for the check that no build contains it.
+pub fn saved_session_id() -> Option<String> {
+  saved(&session_file()).map(|session| session.session_id)
 }
 
-fn request(agent: &ureq::Agent, token: &str, url: &str, body: Option<String>) -> Result<(u16, String)> {
-  let auth = format!("Bearer {token}");
-  let mut response = match body {
-    Some(body) => agent.post(url).header("Authorization", &auth).header("Content-Type", "application/json;charset=utf-8").send(body.as_bytes()),
-    None => agent.get(url).header("Authorization", &auth).call(),
-  }
-  .with_context(|| format!("cannot reach TMDB ({url})"))?;
-  let status = response.status().as_u16();
-  let mut text = String::new();
-  response.body_mut().as_reader().read_to_string(&mut text)?;
-  Ok((status, text))
+/// Ends the session on TMDB and deletes it from this Mac.
+pub fn disconnect() -> Result<String> {
+  disconnect_file(&session_file(), revoke)
 }
 
-/// Asks for a request token, opens the approval page in the browser and waits until the user approves it.
-pub fn connect() -> Result<String> {
-  let token = crate::settings::tmdb_token().context("add the TMDB token first (guide step 2)")?;
-  let agent = agent();
-  let (status, body) = request(&agent, &token, &token_url(), None)?;
-  let request_token = parse_request_token(&body).map_err(|error| anyhow::anyhow!("TMDB answered {status}: {error}"))?;
-  let url = approve_url(&request_token);
-  eprintln!("Opening themoviedb.org: sign in there and press Approve.");
-  std::process::Command::new("open").arg(&url).status().context("cannot open the browser")?;
-  for _ in 0..POLLS {
-    std::thread::sleep(POLL);
-    // Until the user approves, TMDB answers an error: ask again.
-    let (_, body) = request(&agent, &token, &session_url(), Some(session_body(&request_token)))?;
-    let Ok(session_id) = parse_session_id(&body) else { continue };
-    let (_, body) = request(&agent, &token, &account_url(&session_id), None)?;
-    let session = parse_account(&body, &session_id).map_err(|error| anyhow::anyhow!("cannot read the account: {error}"))?;
-    save(&session)?;
-    return Ok(format!("TMDB account connected: {} (the next build carries it to the TV)\n", session.display_name()));
+/// The file is deleted even when TMDB cannot be told; the message then says how to end the session by hand.
+pub fn disconnect_file(file: &Path, revoke: impl FnOnce(&str) -> Result<(), String>) -> Result<String> {
+  if !file.exists() {
+    return Ok("no TMDB session is saved on this Mac\n".into());
   }
-  bail!("TMDB was not approved within 5 minutes; press the button again")
+  let revoked = match saved(file) {
+    Some(session) => revoke(&session.session_id),
+    None => Err("the saved session cannot be read".into()),
+  };
+  std::fs::remove_file(file).with_context(|| format!("cannot delete {}", file.display()))?;
+  Ok(match revoked {
+    Ok(()) => "TMDB session ended and removed from this Mac\n".into(),
+    Err(error) => format!(
+      "the session was removed from this Mac, but TMDB did not end it ({error}); \
+       remove it at https://www.themoviedb.org/settings/sessions\n"
+    ),
+  })
 }
 
-fn save(session: &Session) -> Result<()> {
-  let path = session_file();
-  if let Some(dir) = path.parent() {
-    std::fs::create_dir_all(dir)?;
+fn revoke(session_id: &str) -> Result<(), String> {
+  let token = crate::settings::tmdb_token().ok_or("no TMDB token")?;
+  let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into();
+  let response = agent
+    .delete(delete_session_url())
+    .header("Authorization", &format!("Bearer {token}"))
+    .header("Content-Type", "application/json;charset=utf-8")
+    .force_send_body()
+    .send(delete_session_body(session_id).as_bytes())
+    .map_err(|error| error.to_string())?;
+  match response.status().as_u16() {
+    // 404: the session is already gone.
+    200..=299 | 404 => Ok(()),
+    status => Err(format!("TMDB answered {status}")),
   }
-  std::fs::write(&path, serde_json::to_string(session)?)?;
-  #[cfg(unix)]
-  {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-  }
-  Ok(())
 }

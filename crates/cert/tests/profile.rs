@@ -120,3 +120,19 @@ fn author_request_is_pem() {
   let pem = csr::author(&key, "Noxen").unwrap();
   assert!(String::from_utf8(pem).unwrap().contains("BEGIN CERTIFICATE REQUEST"));
 }
+
+#[cfg(unix)]
+#[test]
+fn the_profile_files_are_private_on_first_write_and_on_update() {
+  use std::os::unix::fs::PermissionsExt;
+  let dir = tempfile::tempdir().unwrap();
+  let folder = dir.path().join("certificate");
+  for _ in 0..2 {
+    profile::write_profile(&folder, b"author", b"distributor", "dummy").unwrap();
+    for name in ["author.p12", "distributor.p12", "password.txt"] {
+      let mode = std::fs::metadata(folder.join(name)).unwrap().permissions().mode() & 0o777;
+      assert_eq!(mode, 0o600, "{name}");
+    }
+    std::fs::set_permissions(folder.join("author.p12"), std::fs::Permissions::from_mode(0o644)).unwrap();
+  }
+}

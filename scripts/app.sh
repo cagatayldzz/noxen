@@ -117,5 +117,7 @@ case "$action" in
     cargo clippy --locked --workspace --all-targets -- -D warnings
     cargo clippy --locked -p noxen-tv --target wasm32-unknown-unknown -- -D warnings
     cargo test --locked --workspace
+    command -v bun >/dev/null 2>&1 || fail "Bun was not found. Install it to run the script tests."
+    bun test tests
     ;;
 esac

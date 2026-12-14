@@ -3,6 +3,7 @@
 
 use crate::{settings, tv};
 use anyhow::{Context, Result};
+use noxen_storage::private::create_private_dir;
 use std::time::Duration;
 
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -32,11 +33,6 @@ pub fn create(ip: &str) -> Result<String> {
 fn private_dir() -> Result<std::path::PathBuf> {
   let folder = std::env::temp_dir().join(format!("noxen-certificate-{}", std::process::id()));
   let _ = std::fs::remove_dir_all(&folder);
-  std::fs::create_dir_all(&folder)?;
-  #[cfg(unix)]
-  {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700))?;
-  }
+  create_private_dir(&folder)?;
   Ok(folder)
 }

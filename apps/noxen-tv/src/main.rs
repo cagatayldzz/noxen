@@ -22,8 +22,8 @@ enum Command {
   Certificate { folder: PathBuf },
   /// Sign in to Samsung in the browser and make the certificate for the TV at this address.
   CreateCertificate { ip: String },
-  /// Connect the TMDB account (approve on themoviedb.org in the browser); every build then carries the session.
-  TmdbLogin,
+  /// End the TMDB session an older version saved on this Mac.
+  TmdbLogout,
   /// Package and sign `dist-tv/` into a `.wgt` with the imported certificate.
   Package,
   /// Connect to the TV and show its platform version and DUID (Developer Mode must list this computer's IP).
@@ -43,7 +43,7 @@ impl From<Command> for Job {
       Command::Build => Job::Build,
       Command::Certificate { folder } => Job::Certificate { folder },
       Command::CreateCertificate { ip } => Job::CreateCertificate { ip },
-      Command::TmdbLogin => Job::TmdbLogin,
+      Command::TmdbLogout => Job::TmdbLogout,
       Command::Package => Job::Package,
       Command::Connect { ip } => Job::Connect { ip },
       Command::Install { ip } => Job::Install { ip },

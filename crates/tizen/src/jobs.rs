@@ -18,8 +18,8 @@ pub enum Job {
   CreateCertificate {
     ip: String,
   },
-  /// Connect the TMDB account: approve on themoviedb.org in the browser; every build then carries the session.
-  TmdbLogin,
+  /// End the TMDB session an older version saved on this Mac.
+  TmdbLogout,
   Package,
   Connect {
     ip: String,
@@ -43,7 +43,7 @@ impl Job {
       Job::Build => "build",
       Job::Certificate { .. } => "certificate",
       Job::CreateCertificate { .. } => "create-certificate",
-      Job::TmdbLogin => "tmdb-login",
+      Job::TmdbLogout => "tmdb-logout",
       Job::Package => "package",
       Job::Connect { .. } => "connect",
       Job::Install { .. } => "install",
@@ -73,7 +73,7 @@ impl Job {
         Ok(format!("certificate imported from {}\n", folder.display()))
       }
       Job::CreateCertificate { ip } => certificate::create(ip),
-      Job::TmdbLogin => account::connect(),
+      Job::TmdbLogout => account::disconnect(),
       Job::Package => tv::package(root),
       Job::Connect { ip } => tv::connect(ip),
       Job::Install { ip } => tv::install(root, ip),
@@ -92,6 +92,7 @@ impl Job {
   /// Executes the step and appends the result to the history in `data_dir`.
   pub fn run_recorded(&self, root: &Path, data_dir: &Path) -> Entry {
     // `{:#}` prints the whole chain ("cannot copy the package: the TV refused the file: ..."), not only the top line.
+    settings::migrate_secrets();
     noxen_activity::record(data_dir, self.name(), || self.execute(root).map_err(|error| format!("{error:#}")))
   }
 }

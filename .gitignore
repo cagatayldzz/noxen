@@ -6,6 +6,13 @@
 .env.local
 *.p12
 *.pwd
+*.pfx
+*.key
+*.wgt
+password.txt
+tmdb_session.json
+tmdb_token
 /dist-wgt/
 # Throwaway test certificates (no real key material)
 !/crates/wgt/tests/fixtures/*.p12
+!/crates/wgt/tests/fixtures/password.txt

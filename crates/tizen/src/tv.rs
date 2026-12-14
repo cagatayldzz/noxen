@@ -42,8 +42,8 @@ pub fn duid(ip: &str) -> Result<String> {
 
 /// Packages and signs `dist-tv/` into `dist-wgt/Noxen.wgt` with the imported certificate.
 pub fn package(root: &Path) -> Result<String> {
-  let profile = noxen_wgt::load_profile(&settings::certificate_dir())
-    .context("no usable certificate: create one in the Guide, step 2 (or: noxen create-certificate <tv-ip>)")?;
+  let profile =
+    settings::load_certificate().context("no usable certificate: create one in the Guide, step 2 (or: noxen create-certificate <tv-ip>)")?;
   let output = root.join("dist-wgt").join(WGT_NAME);
   noxen_wgt::package(&root.join("dist-tv"), &output, &profile)?;
   Ok(format!("signed package: {} ({} bytes)\n", output.display(), std::fs::metadata(&output)?.len()))

@@ -3,6 +3,7 @@
 
 use crate::{csr, request, signin::Auth};
 use anyhow::{bail, Context, Result};
+use noxen_storage::private::{create_private_dir, write_private};
 use p12_keystore::{Certificate, KeyStore, KeyStoreEntry, PrivateKeyChain};
 use rsa::{pkcs8::EncodePrivateKey, RsaPrivateKey};
 use std::path::Path;
@@ -31,10 +32,17 @@ pub fn create_profile(auth: &Auth, duid: &str, dir: &Path, say: &dyn Fn(&str)) -
   let distributor = request::sign_distributor(auth, &csr::distributor(&key, &[duid.to_string()], &auth.email)?)?;
   let author_p12 = build_p12(&key, &author, AUTHOR_CA, &password).context("author certificate")?;
   let distributor_p12 = build_p12(&key, &distributor, DISTRIBUTOR_CA, &password).context("distributor certificate")?;
-  std::fs::create_dir_all(dir)?;
-  std::fs::write(dir.join("author.p12"), author_p12)?;
-  std::fs::write(dir.join("distributor.p12"), distributor_p12)?;
-  std::fs::write(dir.join("password.txt"), &password)?;
+  write_profile(dir, &author_p12, &distributor_p12, &password)
+}
+
+/// Writes the three files, readable by this user only from the moment they exist.
+pub fn write_profile(dir: &Path, author: &[u8], distributor: &[u8], password: &str) -> Result<()> {
+  if !dir.is_dir() {
+    create_private_dir(dir)?;
+  }
+  write_private(&dir.join("author.p12"), author)?;
+  write_private(&dir.join("distributor.p12"), distributor)?;
+  write_private(&dir.join("password.txt"), password.as_bytes())?;
   Ok(())
 }
 

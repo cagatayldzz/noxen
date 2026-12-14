@@ -4615,6 +4615,8 @@ dependencies = [
 name = "noxen-activity"
 version = "0.1.0"
 dependencies = [
+ "noxen-storage",
+ "regex",
  "serde",
  "serde_json",
  "tempfile",
@@ -4633,6 +4635,7 @@ name = "noxen-cert"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "noxen-storage",
  "noxen-wgt",
  "p12-keystore",
  "rsa",
@@ -4662,6 +4665,7 @@ dependencies = [
 name = "noxen-storage"
 version = "0.1.0"
 dependencies = [
+ "security-framework",
  "serde",
  "serde_json",
  "tempfile",

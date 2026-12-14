@@ -3,10 +3,12 @@
 mod account;
 mod episodes;
 mod marks;
+mod player_events;
 
 pub use account::*;
 pub use episodes::*;
 pub use marks::{contains_mark, marks_json, parse_marks, set_mark};
+pub use player_events::{parse_player_event, PlayerChoice, PlayerEvent, PlayerSetting, PlayerState};
 
 use serde::{Deserialize, Serialize};
 

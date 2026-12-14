@@ -1,5 +1,10 @@
 //! History of the work done on the Mac (build, package, install, run), shared by the CLI and the Mac app.
 
+mod redact;
+
+pub use redact::redact;
+
+use noxen_storage::private::{create_private_dir, write_private};
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use std::io::Write;
@@ -20,8 +25,9 @@ pub struct Entry {
   pub output: String,
 }
 
-/// Runs `work`, then appends what happened to the history in `dir` and returns it. A history that cannot be written
-/// does not fail the step.
+/// Runs `work`, then appends what happened to the history in `dir` and returns it. The history gets a redacted copy;
+/// the returned entry is as printed, for the person who ran the step. A history that cannot be written does not fail
+/// the step.
 pub fn record<E: Display>(dir: &Path, step: &str, work: impl FnOnce() -> Result<String, E>) -> Entry {
   let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
   let started = Instant::now();
@@ -38,10 +44,42 @@ pub fn record<E: Display>(dir: &Path, step: &str, work: impl FnOnce() -> Result<
   entry
 }
 
+/// Appends the entry with secrets and device identifiers removed.
 pub fn append(dir: &Path, entry: &Entry) -> std::io::Result<()> {
-  std::fs::create_dir_all(dir)?;
-  let mut file = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(FILE))?;
-  writeln!(file, "{}", serde_json::to_string(entry).map_err(std::io::Error::other)?)
+  create_private_dir(dir)?;
+  let mut options = std::fs::OpenOptions::new();
+  options.create(true).append(true);
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::OpenOptionsExt;
+    options.mode(0o600);
+  }
+  let mut file = options.open(dir.join(FILE))?;
+  writeln!(file, "{}", line(entry)?)
+}
+
+fn line(entry: &Entry) -> std::io::Result<String> {
+  let entry = Entry { output: redact(&entry.output), ..entry.clone() };
+  serde_json::to_string(&entry).map_err(std::io::Error::other)
+}
+
+/// Rewrites a history written by an older version, so it holds no secrets either. Unreadable lines are dropped.
+pub fn scrub(dir: &Path) -> std::io::Result<()> {
+  let path = dir.join(FILE);
+  let text = match std::fs::read_to_string(&path) {
+    Ok(text) => text,
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+    Err(error) => return Err(error),
+  };
+  let mut clean = String::new();
+  for entry in text.lines().filter_map(|line| serde_json::from_str::<Entry>(line).ok()) {
+    clean += &line(&entry)?;
+    clean.push('\n');
+  }
+  if clean != text {
+    write_private(&path, clean.as_bytes())?;
+  }
+  Ok(())
 }
 
 /// The newest `limit` entries, newest first. Unreadable lines are skipped.

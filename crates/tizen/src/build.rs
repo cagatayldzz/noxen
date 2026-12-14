@@ -20,10 +20,8 @@ pub fn build_web(root: &Path) -> Result<String> {
   if let Some(token) = crate::settings::tmdb_token() {
     cargo.env("TMDB_TOKEN", token);
   }
-  // The connected TMDB account goes into the build, so a reinstall never leaves the TV signed out.
-  if let Some(session) = crate::account::session_json() {
-    cargo.env("TMDB_SESSION", session);
-  }
+  // No account goes into the build: the TV signs in at run time. The variable of older versions is dropped too.
+  cargo.env_remove("TMDB_SESSION");
   // The compiler's output goes to the data directory, not into the project: the Mac app may not write to ~/Desktop
   // (macOS asks per app, and a build started from the app failed with "Operation not permitted" inside `target/`).
   let target_dir = noxen_storage::data_dir().join("build-target");
@@ -35,7 +33,9 @@ pub fn build_web(root: &Path) -> Result<String> {
     "wasm-bindgen (install: cargo install wasm-bindgen-cli --version 0.2.129)",
   )?;
   copy_dir(&root.join("web"), &dist)?;
+  check_artifacts(&dist, &personal_secrets())?;
   log += &format!("assembled {}\n", dist.display());
+  log += "note: this build carries your TMDB read token; do not share dist-tv/ or dist-wgt/\n";
   Ok(log)
 }
 
@@ -49,10 +49,49 @@ fn step(command: &mut Command, label: &str) -> Result<String> {
   Ok(text)
 }
 
+/// Values on this Mac that no build may contain.
+fn personal_secrets() -> Vec<String> {
+  let mut secrets = Vec::new();
+  secrets.extend(crate::account::saved_session_id());
+  secrets.extend(crate::settings::certificate_password());
+  secrets
+}
+
+/// Fails, and removes the build, when a file in `dist` is a credential file, holds a private key or contains one of
+/// `secrets`.
+pub fn check_artifacts(dist: &Path, secrets: &[String]) -> Result<()> {
+  let checked = scan(dist, secrets);
+  if checked.is_err() {
+    let _ = std::fs::remove_dir_all(dist);
+  }
+  checked
+}
+
+fn scan(dir: &Path, secrets: &[String]) -> Result<()> {
+  for entry in std::fs::read_dir(dir)? {
+    let path = entry?.path();
+    if path.is_dir() {
+      scan(&path, secrets)?;
+      continue;
+    }
+    let data = std::fs::read(&path)?;
+    noxen_wgt::credentials::refuse_credentials(&path, &data)?;
+    // Short values would match by chance.
+    if secrets.iter().filter(|secret| secret.len() >= 8).any(|secret| data.windows(secret.len()).any(|window| window == secret.as_bytes())) {
+      bail!("{} contains a personal credential; the build was removed", path.display());
+    }
+  }
+  Ok(())
+}
+
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
   for entry in std::fs::read_dir(from).with_context(|| format!("cannot read {}", from.display()))? {
     let entry = entry?;
     let target = to.join(entry.file_name());
+    if entry.file_type()?.is_symlink() {
+      bail!("{} is a symbolic link; web/ takes plain files only", entry.path().display());
+    }
+    noxen_wgt::credentials::refuse_credentials(&entry.path(), &[])?;
     if entry.file_type()?.is_dir() {
       std::fs::create_dir_all(&target)?;
       copy_dir(&entry.path(), &target)?;

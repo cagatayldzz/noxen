@@ -107,3 +107,51 @@ fn wrong_password_is_an_error() {
   fs::write(dir.path().join("password.txt"), "nope").unwrap();
   assert!(load_profile(dir.path()).is_err());
 }
+
+#[test]
+fn credential_material_is_never_packaged() {
+  let profile = load_profile(fixtures()).unwrap();
+  let cases: [(&str, &[u8]); 7] = [
+    ("author.p12", b"x"),
+    ("password.txt", b"x"),
+    (".env", b"TMDB_TOKEN=x"),
+    ("pkg/.env.local", b"x"),
+    ("tmdb_session.json", b"{}"),
+    ("pkg/tmdb_token", b"x"),
+    ("notes.txt", b"-----BEGIN PRIVATE KEY-----"),
+  ];
+  for (name, data) in cases {
+    let dir = tempfile::tempdir().unwrap();
+    let dist = dir.path().join("dist");
+    fs::create_dir_all(dist.join("pkg")).unwrap();
+    fs::write(dist.join("config.xml"), "<widget/>").unwrap();
+    fs::write(dist.join(name), data).unwrap();
+    let output = dir.path().join("App.wgt");
+    assert!(package(&dist, &output, &profile).is_err(), "{name} was packaged");
+    assert!(!output.exists());
+  }
+}
+
+#[cfg(unix)]
+#[test]
+fn links_are_refused() {
+  let dir = tempfile::tempdir().unwrap();
+  let dist = dir.path().join("dist");
+  fs::create_dir_all(&dist).unwrap();
+  fs::write(dist.join("config.xml"), "<widget/>").unwrap();
+  std::os::unix::fs::symlink(fixtures().join("author.p12"), dist.join("data.bin")).unwrap();
+  assert!(package(&dist, &dir.path().join("App.wgt"), &load_profile(fixtures()).unwrap()).is_err());
+}
+
+#[test]
+fn the_fixtures_are_the_documented_throwaway_certificate() {
+  let pem = fs::read_to_string(fixtures().join("c.pem")).unwrap();
+  assert!(!pem.contains("PRIVATE KEY"));
+  assert_eq!(fs::read_to_string(fixtures().join("password.txt")).unwrap().trim(), "testpass");
+  let der = STANDARD.decode(pem.lines().filter(|line| !line.starts_with("-----")).collect::<String>()).unwrap();
+  assert!(der.windows(10).any(|window| window == b"noxen-test"), "the test certificate must be self-signed as noxen-test");
+  let ignore = include_str!("../../../.gitignore");
+  for rule in ["*.p12", "*.pwd", "password.txt", "tmdb_session.json", "tmdb_token", "!/crates/wgt/tests/fixtures/*.p12"] {
+    assert!(ignore.lines().any(|line| line == rule), ".gitignore lost {rule}");
+  }
+}

@@ -26,4 +26,5 @@ pub fn start() {
   keys::install();
   player::listen();
   home::render();
+  wasm_bindgen_futures::spawn_local(profile::revoke_pending());
 }

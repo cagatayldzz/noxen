@@ -17,6 +17,8 @@ doctest = false
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+noxen-storage.workspace = true
+regex = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -8,6 +8,7 @@ use crate::{
   html::{document, escape, sleep},
   player,
 };
+use noxen_tmdb::PlayerState;
 use std::cell::RefCell;
 use wasm_bindgen::JsValue;
 
@@ -16,9 +17,8 @@ const MENU: &str = "player-menu";
 const REFRESH_MS: i32 = 1500;
 const SERVER_ROW: usize = 1;
 const SAVE_ROW: usize = ROWS.len();
-/// Row label, the state field with the current value and the state field with the list of choices.
-const ROWS: [(&str, &str, &str); 4] =
-  [("Kalite", "quality", "qualities"), ("Server", "server", "servers"), ("Ses", "audio", "audios"), ("Altyazı", "subtitle", "subtitles")];
+/// Row label and the name of the field `vidrift:set` takes.
+const ROWS: [(&str, &str); 4] = [("Kalite", "quality"), ("Server", "server"), ("Ses", "audio"), ("Altyazı", "subtitle")];
 
 #[derive(Default)]
 struct Setting {
@@ -73,38 +73,20 @@ pub fn is_open() -> bool {
   document().and_then(|d| d.get_element_by_id(MENU)).is_some()
 }
 
-fn text(value: &JsValue) -> Option<String> {
-  value.as_string().or_else(|| value.as_f64().map(|number| number.to_string()))
-}
-
-fn get(object: &JsValue, key: &str) -> JsValue {
-  js_sys::Reflect::get(object, &key.into()).unwrap_or(JsValue::UNDEFINED)
-}
-
 /// Takes the lists and current choices from a `vidrift:state` message.
-pub fn update(state: &JsValue) {
-  if !state.is_object() {
-    return;
-  }
+pub fn update(state: &PlayerState) {
   with(|menu| {
     menu.ready = true;
     let previous_server = menu.settings[SERVER_ROW].current.clone();
-    for (setting, (_, current, list)) in menu.settings.iter_mut().zip(ROWS) {
-      let items = get(state, list);
-      if js_sys::Array::is_array(&items) {
+    let reported = [&state.quality, &state.server, &state.audio, &state.subtitle];
+    for (index, (setting, reported)) in menu.settings.iter_mut().zip(reported).enumerate() {
+      if let Some(choices) = &reported.choices {
         setting.listed = true;
-        setting.options = js_sys::Array::from(&items)
-          .iter()
-          .filter(|item| current != "server" || text(&get(item, "state")).as_deref() != Some("failed"))
-          .filter_map(|item| {
-            let value = text(&get(&item, "value"))?;
-            let label = text(&get(&item, "label")).unwrap_or_else(|| value.clone());
-            Some((value, label))
-          })
-          .collect();
+        setting.options =
+          choices.iter().filter(|choice| index != SERVER_ROW || !choice.failed).map(|choice| (choice.value.clone(), choice.label.clone())).collect();
       }
-      if let Some(value) = text(&get(state, current)) {
-        setting.current = value;
+      if let Some(value) = &reported.current {
+        setting.current.clone_from(value);
       }
       if setting.draft.as_ref().is_some_and(|draft| *draft == setting.current || !setting.options.iter().any(|(value, _)| value == draft)) {
         setting.draft = None;
@@ -199,7 +181,7 @@ pub fn confirm() {
         .settings
         .iter_mut()
         .zip(ROWS)
-        .filter_map(|(setting, (_, field, _))| setting.draft.take().map(|value| (field, JsValue::from_str(&value))))
+        .filter_map(|(setting, (_, field))| setting.draft.take().map(|value| (field, JsValue::from_str(&value))))
         .collect::<Vec<_>>(),
     )
   })
@@ -222,7 +204,7 @@ fn render() {
       .iter()
       .zip(ROWS)
       .enumerate()
-      .map(|(index, (setting, (name, field, _)))| {
+      .map(|(index, (setting, (name, field)))| {
         let value = if setting.options.is_empty() && field == "audio" && menu.ready {
           // The player leaves the audio list empty when the title has only one track.
           "Tek ses".to_string()

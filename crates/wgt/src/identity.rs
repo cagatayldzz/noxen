@@ -29,16 +29,26 @@ impl Identity {
   }
 }
 
-/// The two identities of a profile: `author.p12` and `distributor.p12` with the password in `password.txt`.
+/// The two identities of a profile: `author.p12` and `distributor.p12` with one password.
 pub struct Profile {
   pub author: Identity,
   pub distributor: Identity,
 }
 
-/// Loads a profile folder as Apps2Samsung and Tizen Studio write it.
+/// Loads a profile folder as Apps2Samsung and Tizen Studio write it, with the password in its `password.txt`.
 pub fn load_profile(dir: &Path) -> Result<Profile> {
-  let read = |name: &str| std::fs::read(dir.join(name)).with_context(|| format!("cannot read {}", dir.join(name).display()));
-  let password = String::from_utf8(read("password.txt")?).context("password.txt is not text")?;
-  let password = password.trim();
-  Ok(Profile { author: Identity::from_p12(&read("author.p12")?, password)?, distributor: Identity::from_p12(&read("distributor.p12")?, password)? })
+  let password = String::from_utf8(read(dir, "password.txt")?).context("password.txt is not text")?;
+  load_profile_with_password(dir, password.trim())
+}
+
+/// Loads `author.p12` and `distributor.p12` with a password kept elsewhere (the Keychain).
+pub fn load_profile_with_password(dir: &Path, password: &str) -> Result<Profile> {
+  Ok(Profile {
+    author: Identity::from_p12(&read(dir, "author.p12")?, password)?,
+    distributor: Identity::from_p12(&read(dir, "distributor.p12")?, password)?,
+  })
+}
+
+fn read(dir: &Path, name: &str) -> Result<Vec<u8>> {
+  std::fs::read(dir.join(name)).with_context(|| format!("cannot read {}", dir.join(name).display()))
 }

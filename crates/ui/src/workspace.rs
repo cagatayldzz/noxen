@@ -62,6 +62,7 @@ pub struct Workspace {
 
 impl Workspace {
   pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    settings::migrate_secrets();
     let (settings, settings_locked) = match Settings::load(&data_dir().join("settings.json")) {
       Ok(settings) => (settings, false),
       Err(_) => (Settings::default(), true),
@@ -240,10 +241,20 @@ impl Workspace {
 
   pub(crate) fn save_token(&mut self, cx: &mut Context<Self>) {
     let token = self.token.read(cx).value().trim().to_string();
-    if !token.is_empty() && settings::save_tmdb_token(&token).is_ok() {
-      self.refresh();
-      cx.notify();
+    if token.is_empty() {
+      return;
     }
+    match settings::save_tmdb_token(&token) {
+      Ok(()) => self.refresh(),
+      // The Keychain can refuse (locked, or access denied): say so instead of looking saved.
+      Err(error) => {
+        let window = self.window;
+        cx.defer(move |cx| {
+          cx.update_window(window, |_, window, cx| window.push_notification(Notification::error(error.to_string()), cx)).ok();
+        });
+      }
+    }
+    cx.notify();
   }
 
   fn title_band(&self, cx: &mut Context<Self>) -> impl IntoElement {

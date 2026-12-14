@@ -2,15 +2,25 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
+  <!--
+    Only what the app uses. `file:` is the app's own origin on the TV. 'wasm-unsafe-eval' compiles the app's
+    WebAssembly; inline styles are needed for the progress bars the app draws.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';
+    script-src 'self' file: 'wasm-unsafe-eval';
+    style-src 'self' file: 'unsafe-inline';
+    img-src 'self' file: https://image.tmdb.org;
+    connect-src 'self' file: https://api.themoviedb.org;
+    frame-src https://embed.vidrift.net;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Noxen</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app"><div class="splash">NOXEN</div></div>
-  <script type="module">
-    import init, { start } from "./pkg/noxen_tv.js";
-    init().then(start);
-  </script>
+  <script type="module" src="start.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ use std::cell::RefCell;
 
 const WATCHED_KEY: &str = "noxen.watched";
 const SESSION_KEY: &str = "noxen.session";
+const REVOKE_KEY: &str = "noxen.revoke";
 
 thread_local! {
   static WATCHED: RefCell<Option<Vec<Title>>> = const { RefCell::new(None) };
@@ -66,22 +67,43 @@ pub fn set_watched(title: Title, on: bool) {
   }
 }
 
-/// The account the Mac connected, carried inside the build (`TMDB_SESSION`).
-const BAKED_SESSION: Option<&str> = option_env!("TMDB_SESSION");
-
-/// The signed-in account: the one kept on the TV, otherwise the one the Mac carried in the build.
+/// The signed-in account. It exists only on this TV: the build carries none, so a sign-out stays a sign-out.
 pub fn session() -> Option<Session> {
-  let stored = storage().and_then(|storage| storage.get_item(SESSION_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok());
-  if stored.is_some() {
-    return stored;
-  }
-  BAKED_SESSION.and_then(|text| serde_json::from_str(text).ok())
+  storage().and_then(|storage| storage.get_item(SESSION_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok())
 }
 
 pub fn save_session(session: &Session) {
   if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(session)) {
     let _ = storage.set_item(SESSION_KEY, &json);
   }
+}
+
+/// Ids of signed-out sessions TMDB has not ended yet. They sign nobody in.
+pub fn pending_revocations() -> Vec<String> {
+  storage().and_then(|s| s.get_item(REVOKE_KEY).ok().flatten()).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+fn save_revocations(ids: &[String]) {
+  if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(ids)) {
+    let _ = storage.set_item(REVOKE_KEY, &json);
+  }
+}
+
+/// Removes the account from the TV at once, and remembers its session until TMDB ends it.
+pub fn sign_out() {
+  let Some(session) = session() else { return };
+  let mut ids = pending_revocations();
+  ids.push(session.session_id);
+  save_revocations(&ids);
+  if let Some(storage) = storage() {
+    let _ = storage.remove_item(SESSION_KEY);
+  }
+}
+
+pub fn revoked(session_id: &str) {
+  let mut ids = pending_revocations();
+  ids.retain(|id| id != session_id);
+  save_revocations(&ids);
 }
 
 const PROGRESS_KEY: &str = "noxen.progress";

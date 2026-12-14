@@ -4,7 +4,10 @@
     <tizen:application id="NoxenApp01.Noxen" package="NoxenApp01" required_version="8.0"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.all"/>
-    <access origin="*" subdomains="true"/>
+    <!-- The only hosts the app talks to: TMDB, its images, and the player with its own subdomains. -->
+    <access origin="https://api.themoviedb.org" subdomains="false"/>
+    <access origin="https://image.tmdb.org" subdomains="false"/>
+    <access origin="https://vidrift.net" subdomains="true"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <icon src="icon.png"/>
     <name>Noxen</name>
