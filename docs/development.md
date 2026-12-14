@@ -6,6 +6,10 @@
 2. TMDB v4 read token in `.env.local` (copy `.env.example`): `TMDB_TOKEN=...`.
 3. Samsung certificate, once, without Tizen Studio or other tools: after TV Developer Mode (below), `cargo run -q -- create-certificate <tv-ip>` (or the Guide's button). Noxen reads the TV's DUID, opens Samsung's sign-in page in the browser (the password is typed there, never in Noxen; the answer comes back to port 4794 on this Mac), sends the two certificate requests to Samsung (`crates/cert`) and keeps `author.p12` and `distributor.p12` in the data directory and their password in the Keychain. A folder made elsewhere (Apps2Samsung, Tizen Studio) still imports with `cargo run -q -- certificate <folder>`.
 
+## Update dependencies
+
+`bun run update` raises every Rust dependency to its newest version, including breaking ones, then refreshes `Cargo.lock` (it needs `cargo install cargo-edit`). Run `bun run check` afterwards. `wasm-bindgen` stays at its pinned version: it has to match the `wasm-bindgen-cli` installed above, so raise both by hand, together with the version in `crates/tizen/src/doctor.rs`.
+
 ## TV Developer Mode
 
 1. Apps screen on the TV, press `1 2 3 4 5` on the remote, switch Developer Mode on, enter this Mac's IP, reboot the TV.
