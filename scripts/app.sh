@@ -113,10 +113,12 @@ case "$action" in
     open "$app_dir"
     ;;
   check)
+    # CI passes extra Cargo options here; they are split on spaces, quotes kept.
+    read -r -a flags <<<"${CI_CARGO_FLAGS:-}"
     cargo fmt --all -- --check
-    cargo clippy --locked --workspace --all-targets -- -D warnings
-    cargo clippy --locked -p noxen-tv --target wasm32-unknown-unknown -- -D warnings
-    cargo test --locked --workspace
+    cargo clippy --locked ${flags[@]+"${flags[@]}"} --workspace --all-targets -- -D warnings
+    cargo clippy --locked ${flags[@]+"${flags[@]}"} -p noxen-tv --target wasm32-unknown-unknown -- -D warnings
+    cargo test --locked ${flags[@]+"${flags[@]}"} --workspace
     command -v bun >/dev/null 2>&1 || fail "Bun was not found. Install it to run the script tests."
     bun test tests
     ;;

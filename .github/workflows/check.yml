@@ -1,22 +1,41 @@
+# Noxen is macOS only for now, so there is one macOS job. Linux and Windows are not built or tested.
+
 name: check
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  # A newer push to a pull request makes the older run pointless. Runs on main are all kept.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A dummy: CI never holds a real TMDB token, account or certificate.
+  TMDB_TOKEN: ci-dummy-token
+  # Nobody debugs or profiles a CI build: unoptimized dependencies without debug info compile much faster.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CI_CARGO_FLAGS: --config profile.dev.package."*".opt-level=0 --config profile.dev.package."*".debug=false
+
 jobs:
   check:
-    runs-on: macos-latest
-    env:
-      # A dummy: CI never holds a real TMDB token, account or certificate.
-      TMDB_TOKEN: ci-dummy-token
+    name: Check
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
-      - run: rustup default stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      # With no name, rustup installs what rust-toolchain.toml says.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: bash scripts/app.sh --check

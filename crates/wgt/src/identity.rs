@@ -1,27 +1,28 @@
 //! Signing identities: the author and distributor PKCS#12 files of a Samsung certificate profile.
 
 use anyhow::{bail, Context, Result};
-use rsa::{pkcs8::DecodePrivateKey, RsaPrivateKey};
+use p12_keystore::{KeyStore, Pkcs12ImportPolicy};
+use rsa::pkcs8::DecodePrivateKey;
 use std::path::Path;
 
 /// A private key and its certificate chain (leaf first, DER).
 pub struct Identity {
-  pub(crate) key: RsaPrivateKey,
+  pub(crate) key: rsa::PrivateKey,
   pub(crate) chain: Vec<Vec<u8>>,
 }
 
 impl Identity {
   /// The public key, to check signatures.
-  pub fn public_key(&self) -> rsa::RsaPublicKey {
+  pub fn public_key(&self) -> rsa::PublicKey {
     self.key.to_public_key()
   }
 
   pub fn from_p12(data: &[u8], password: &str) -> Result<Self> {
-    let store = p12_keystore::KeyStore::from_pkcs12(data, password)
+    let store = KeyStore::from_pkcs12(data, password, Pkcs12ImportPolicy::Strict)
       .map_err(|error| anyhow::anyhow!("cannot open the PKCS#12 file (wrong password?): {error}"))?;
     let Some((_, entry)) = store.private_key_chain() else { bail!("the PKCS#12 file has no private key") };
-    let key = RsaPrivateKey::from_pkcs8_der(entry.key()).context("the private key is not an RSA PKCS#8 key")?;
-    let chain: Vec<Vec<u8>> = entry.chain().iter().map(|certificate| certificate.as_der().to_vec()).collect();
+    let key = rsa::PrivateKey::from_pkcs8_der(entry.key().as_der()).context("the private key is not an RSA PKCS#8 key")?;
+    let chain: Vec<Vec<u8>> = entry.certs().iter().map(|certificate| certificate.as_der().to_vec()).collect();
     if chain.is_empty() {
       bail!("the PKCS#12 file has no certificate");
     }

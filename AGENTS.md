@@ -6,6 +6,10 @@ English for all project-owned identifiers, comments, UI text, logs, tests, docs 
 
 Noxen is a personal Samsung TV app (QE55S85D, Tizen 8.0, sideloaded in Developer Mode, never published to the store). It shows a TMDB-powered home screen and plays titles with the player from <https://vidrift.net/>. Tizen TVs run only web apps, so the app is Rust compiled to WebAssembly inside a Tizen web shell; Rust also provides the `noxen` command line tool.
 
+# Platforms
+
+**macOS only for now.** Linux and Windows are "soon": do not build, test, package or fix anything for them, and do not add them to CI, until the owner asks. This is about the computer that runs Noxen; the app it installs is for Samsung Tizen TVs.
+
 # Formatting
 
 2 spaces, LF, final newline (EditorConfig and `rustfmt.toml` match). Run `cargo fmt --all` after Rust changes.

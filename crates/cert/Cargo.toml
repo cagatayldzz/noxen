@@ -16,14 +16,15 @@ doctest = false
 
 [dependencies]
 anyhow.workspace = true
+getrandom = { version = "0.4", features = ["sys_rng"] }
 serde.workspace = true
 serde_json.workspace = true
 noxen-storage.workspace = true
-p12-keystore = "0.2"
-rsa = { version = "0.9", features = ["sha2"] }
-sha2 = "0.10"
+p12-keystore = "0.4"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
+sha2 = "0.11"
 ureq = "3"
-x509-cert = { version = "0.2", features = ["builder", "pem"] }
+x509-cert = { version = "0.3", features = ["builder", "pem"] }
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -1,53 +1,70 @@
 //! The certificate requests, the sign-in answer and the PKCS#12 files, against a certificate authority made in the test.
 
 use noxen_cert::{csr, profile, signin};
-use rsa::{pkcs1v15::SigningKey, RsaPrivateKey};
+use rsa::{pkcs1v15::SigningKey, PrivateKey};
 use sha2::Sha256;
 use std::{str::FromStr, time::Duration};
 use x509_cert::{
-  builder::{Builder, CertificateBuilder, Profile},
+  builder::{profile::BuilderProfile, Builder, CertificateBuilder},
+  certificate::TbsCertificate,
   der::{DecodePem, Encode, EncodePem},
+  ext::Extension,
   name::Name,
   request::CertReq,
   serial_number::SerialNumber,
-  spki::SubjectPublicKeyInfoOwned,
+  spki::{SubjectPublicKeyInfoOwned, SubjectPublicKeyInfoRef},
   time::Validity,
 };
 
 const DUID: &str = "TESTDUID1234567890ABCDEFGHIJKLMNOPQRSTUV=";
 
+/// The names of a test certificate; it needs no extensions.
+struct Named {
+  issuer: Name,
+  subject: Name,
+}
+
+impl BuilderProfile for Named {
+  fn get_issuer(&self, _subject: &Name) -> Name {
+    self.issuer.clone()
+  }
+
+  fn get_subject(&self) -> Name {
+    self.subject.clone()
+  }
+
+  fn build_extensions(
+    &self,
+    _: SubjectPublicKeyInfoRef<'_>,
+    _: SubjectPublicKeyInfoRef<'_>,
+    _: &TbsCertificate,
+  ) -> Result<Vec<Extension>, x509_cert::builder::Error> {
+    Ok(Vec::new())
+  }
+}
+
 /// What Samsung's server does: a certificate for the request's key, issued by a CA.
-fn sign(request_pem: &[u8], ca_key: &RsaPrivateKey, ca_name: &str) -> Vec<u8> {
+fn sign(request_pem: &[u8], ca_key: &PrivateKey, ca_name: &str) -> Vec<u8> {
   let request = CertReq::from_pem(request_pem).expect("the request is PEM");
   let signer = SigningKey::<Sha256>::new(ca_key.clone());
   let spki = SubjectPublicKeyInfoOwned::try_from(request.info.public_key.to_der().unwrap().as_slice()).unwrap();
-  let builder = CertificateBuilder::new(
-    Profile::Leaf { issuer: Name::from_str(ca_name).unwrap(), enable_key_agreement: false, enable_key_encipherment: true },
-    SerialNumber::from(7u32),
-    Validity::from_now(Duration::from_secs(3600)).unwrap(),
-    request.info.subject.clone(),
-    spki,
-    &signer,
-  )
-  .unwrap();
-  builder.build::<rsa::pkcs1v15::Signature>().unwrap().to_pem(x509_cert::der::pem::LineEnding::LF).unwrap().into_bytes()
+  let names = Named { issuer: Name::from_str(ca_name).unwrap(), subject: request.info.subject.clone() };
+  issue(names, 7, spki, &signer)
 }
 
-fn ca(name: &str) -> (RsaPrivateKey, Vec<u8>) {
+fn issue(names: Named, serial: u32, spki: SubjectPublicKeyInfoOwned, signer: &SigningKey<Sha256>) -> Vec<u8> {
+  let builder = CertificateBuilder::new(names, SerialNumber::from(serial), Validity::from_now(Duration::from_secs(3600)).unwrap(), spki).unwrap();
+  let certificate = builder.build::<_, rsa::pkcs1v15::Signature>(signer).unwrap();
+  certificate.to_pem(x509_cert::der::pem::LineEnding::LF).unwrap().into_bytes()
+}
+
+fn ca(name: &str) -> (PrivateKey, Vec<u8>) {
   let key = csr::new_key().unwrap();
   let signer = SigningKey::<Sha256>::new(key.clone());
-  let public = rsa::pkcs8::EncodePublicKey::to_public_key_der(&rsa::RsaPublicKey::from(&key)).unwrap();
+  let public = rsa::pkcs8::EncodePublicKey::to_public_key_der(&rsa::PublicKey::from(&key)).unwrap();
   let spki = SubjectPublicKeyInfoOwned::try_from(public.as_bytes()).unwrap();
-  let builder = CertificateBuilder::new(
-    Profile::Root,
-    SerialNumber::from(1u32),
-    Validity::from_now(Duration::from_secs(3600)).unwrap(),
-    Name::from_str(name).unwrap(),
-    spki,
-    &signer,
-  )
-  .unwrap();
-  let pem = builder.build::<rsa::pkcs1v15::Signature>().unwrap().to_pem(x509_cert::der::pem::LineEnding::LF).unwrap().into_bytes();
+  let name = Name::from_str(name).unwrap();
+  let pem = issue(Named { issuer: name.clone(), subject: name }, 1, spki, &signer);
   (key, pem)
 }
 
@@ -61,6 +78,8 @@ fn distributor_request_names_the_email_and_the_tv() {
   let der = request.to_der().unwrap();
   let contains = |needle: &str| der.windows(needle.len()).any(|window| window == needle.as_bytes());
   assert!(contains("me@example.com"));
+  // UTF8String (tag 12) of 14 bytes.
+  assert!(contains("\u{c}\u{e}me@example.com"));
   assert!(contains("TizenSDK"));
   assert!(contains(&format!("URN:tizen:deviceid={DUID}")));
   assert!(contains("URN:tizen:packageid="));

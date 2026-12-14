@@ -1,5 +1,7 @@
 # Development
 
+Noxen runs on **macOS only** for now. Linux and Windows support is coming soon; nothing is built or tested for them.
+
 ## One-time setup
 
 1. Rust: `rustup target add wasm32-unknown-unknown` and `cargo install wasm-bindgen-cli --version 0.2.129`.

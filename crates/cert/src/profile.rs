@@ -4,8 +4,8 @@
 use crate::{csr, request, signin::Auth};
 use anyhow::{bail, Context, Result};
 use noxen_storage::private::{create_private_dir, write_private};
-use p12_keystore::{Certificate, KeyStore, KeyStoreEntry, PrivateKeyChain};
-use rsa::{pkcs8::EncodePrivateKey, RsaPrivateKey};
+use p12_keystore::{Certificate, KeyStore, KeyStoreEntry, PrivateKey as StoredKey, PrivateKeyChain};
+use rsa::{pkcs8::EncodePrivateKey, PrivateKey};
 use std::path::Path;
 use x509_cert::{
   der::{Decode, DecodePem, Encode},
@@ -54,16 +54,17 @@ pub fn certificate_der(data: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// A PKCS#12 with the key and the chain [signed certificate, intermediate CA]. The signed certificate must be issued by that CA.
-pub fn build_p12(key: &RsaPrivateKey, signed: &[u8], intermediate: &[u8], password: &str) -> Result<Vec<u8>> {
+pub fn build_p12(key: &PrivateKey, signed: &[u8], intermediate: &[u8], password: &str) -> Result<Vec<u8>> {
   let leaf = certificate_der(signed)?;
   let ca = certificate_der(intermediate)?;
   let (leaf_x509, ca_x509) = (X509::from_der(&leaf)?, X509::from_der(&ca)?);
-  if leaf_x509.tbs_certificate.issuer != ca_x509.tbs_certificate.subject {
-    bail!("the certificate was not issued by the expected Samsung CA ({})", ca_x509.tbs_certificate.subject);
+  if leaf_x509.tbs_certificate().issuer() != ca_x509.tbs_certificate().subject() {
+    bail!("the certificate was not issued by the expected Samsung CA ({})", ca_x509.tbs_certificate().subject());
   }
   let chain = vec![Certificate::from_der(&leaf)?, Certificate::from_der(&ca)?];
   let mut store = KeyStore::new();
-  store.add_entry("usercertificate", KeyStoreEntry::PrivateKeyChain(PrivateKeyChain::new(key.to_pkcs8_der()?.as_bytes(), [1u8; 20], chain)));
+  let stored = StoredKey::from_der(key.to_pkcs8_der()?.as_bytes())?;
+  store.add_entry("usercertificate", KeyStoreEntry::PrivateKeyChain(PrivateKeyChain::new(&[1u8; 20][..], stored, chain)));
   Ok(store.writer(password).write()?)
 }
 
